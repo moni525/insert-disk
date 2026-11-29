@@ -261,6 +261,23 @@ body {
   font-style: italic;
 }
 
+.telemetry-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.35rem 0.6rem;
+  background-color: rgba(26, 26, 22, 0.7);
+  border: 1px dashed var(--border-dim);
+  color: var(--amber-secondary);
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+  margin-top: 0.5rem;
+}
+
+.telemetry-bar span {
+  white-space: nowrap;
+}
+
 /* Live region announcements for screen readers */
 .sr-only {
   position: absolute;
@@ -321,6 +338,32 @@ body {
   outline-offset: 3px;
 }
 
+.btn-eject {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  color: var(--amber-primary);
+  border: 1px solid var(--border-dim);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 0.6rem 1.25rem;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  min-height: 44px;
+}
+
+.btn-eject:hover {
+  border-color: var(--amber-primary);
+  background-color: rgba(255, 207, 123, 0.1);
+}
+
+.btn-eject:focus-visible {
+  outline: 2px solid var(--phosphor-green);
+  outline-offset: 3px;
+}
+
 .link-escape {
   display: inline-flex;
   align-items: center;
@@ -365,6 +408,209 @@ body {
   font-size: 0.875rem;
 }
 
+/* Physical Floppy Diskette Overlay [E] */
+.disk-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.disk-modal[hidden] {
+  display: none !important;
+}
+
+.disk-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(18, 9, 12, 0.88);
+  backdrop-filter: blur(2px);
+}
+
+.disk-sleeve {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  background-color: #12090c;
+  border: 2px solid var(--border-dim);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.95), 0 0 15px rgba(255, 92, 97, 0.2);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.disk-body {
+  position: relative;
+  width: 100%;
+  background-color: #0b0608;
+  border: 2px solid #2e2624;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  min-height: 290px;
+}
+
+.disk-notch {
+  position: absolute;
+  top: 15px;
+  left: -2px;
+  width: 10px;
+  height: 22px;
+  background-color: #12090c;
+  border: 2px solid #2e2624;
+  border-left: none;
+}
+
+.disk-hub {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background-color: #12090c;
+  border: 3px solid #666258;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.25rem;
+}
+
+.disk-hub-ring {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #c9a45f;
+  border: 2px solid #12090c;
+}
+
+.disk-window {
+  position: absolute;
+  bottom: -46px;
+  width: 22px;
+  height: 44px;
+  background-color: #181014;
+  border-radius: 11px;
+  border: 1px solid #33282b;
+}
+
+.disk-label-sticker {
+  width: 100%;
+  background-color: #f1e6d6;
+  color: #12090c;
+  padding: 0.85rem 1rem;
+  border: 1px solid #d4c8b6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  margin-top: auto;
+}
+
+.disk-label-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #12090c;
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.disk-label-title {
+  font-weight: bold;
+}
+
+.disk-label-track {
+  color: #ff5c61;
+  font-weight: bold;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.disk-label-notes {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.operator-note {
+  color: #2b1f1a;
+}
+
+.note-heading {
+  color: #ff5c61;
+  font-weight: 700;
+}
+
+.disk-note-link {
+  color: #12090c;
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.disk-note-link:hover, .disk-note-link:focus-visible {
+  color: #ff5c61;
+}
+
+.disk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+
+.btn-insert-disk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--amber-primary);
+  color: var(--bg);
+  border: 1px solid var(--amber-primary);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.6rem 1.25rem;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.btn-insert-disk:hover {
+  background-color: var(--phosphor-green);
+  border-color: var(--phosphor-green);
+}
+
+.btn-insert-disk:focus-visible {
+  outline: 2px solid var(--phosphor-green);
+  outline-offset: 3px;
+}
+
+.link-escape-disk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--phosphor-green);
+  border: 1px solid var(--phosphor-green);
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 0.6rem 1rem;
+  min-height: 44px;
+}
+
+.link-escape-disk:hover {
+  background-color: var(--phosphor-green);
+  color: var(--bg);
+}
+
+.link-escape-disk:focus-visible {
+  outline: 2px solid var(--amber-primary);
+  outline-offset: 3px;
+}
+
 /* Responsive & Compact View (< 480px) */
 @media (max-width: 479px) {
   body {
@@ -391,7 +637,10 @@ body {
   }
   
   .btn-reconstruct,
-  .link-escape {
+  .btn-eject,
+  .link-escape,
+  .btn-insert-disk,
+  .link-escape-disk {
     width: 100%;
     justify-content: center;
   }
@@ -411,7 +660,10 @@ body {
   
   .fragment-row,
   .btn-reconstruct,
-  .link-escape {
+  .btn-eject,
+  .link-escape,
+  .btn-insert-disk,
+  .link-escape-disk {
     transition: none;
   }
 }

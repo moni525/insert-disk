@@ -6,6 +6,9 @@
 (function () {
   'use strict';
 
+  // Storage key for visit memory
+  const STORAGE_KEY = 'insert_disk_autosave_log_v1';
+
   // Real companion routes available in the system
   const REAL_ROUTES = [
     { path: '/docs/', name: 'DOCS\\', desc: 'Project Documentation' },
@@ -30,6 +33,13 @@
   const reconstructBtn = document.getElementById('btn-reconstruct');
   const homeLink = document.getElementById('link-home');
   const liveRegion = document.getElementById('status-live');
+  const statusAttemptEl = document.getElementById('status-attempt');
+  const telemetryWearEl = document.getElementById('telemetry-wear');
+  const telemetryLogEl = document.getElementById('telemetry-log');
+  const btnEject = document.getElementById('btn-eject');
+  const diskModal = document.getElementById('disk-modal');
+  const diskBackdrop = document.getElementById('disk-backdrop');
+  const btnInsertDisk = document.getElementById('btn-insert-disk');
 
   // State
   let isReconstructed = false;
@@ -41,12 +51,46 @@
   let currentDosFilename = 'UNTITL~1.DOC';
 
   /**
+   * Visit memory log using localStorage
+   */
+  function updateMemoryLog(filename) {
+    let data = { visits: 0, history: [] };
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        data = JSON.parse(stored);
+      }
+    } catch (e) {
+      // Storage unavailable or private mode
+    }
+
+    data.visits = (data.visits || 0) + 1;
+    const prevLost = data.history && data.history.length > 0 ? data.history[data.history.length - 1] : null;
+
+    if (!data.history) data.history = [];
+    if (filename && data.history[data.history.length - 1] !== filename) {
+      data.history.push(filename);
+      if (data.history.length > 5) {
+        data.history.shift();
+      }
+    }
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {}
+
+    return {
+      visits: data.visits,
+      prevLost: prevLost
+    };
+  }
+
+  /**
    * Sanitizes input to avoid XSS / control characters.
    * Only printable characters, max 64 chars.
    */
   function sanitizePath(raw) {
     if (typeof raw !== 'string') return '';
-    // Strip non-printable ASCII and control characters
     const clean = raw.replace(/[^\x20-\x7E]/g, '').trim();
     return clean.slice(0, 64);
   }
@@ -69,12 +113,10 @@
       ext = target.slice(dotIdx + 1);
     }
 
-    // Clean name and extension: alphanumeric and dashes only, uppercase
     name = name.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() || 'UNTITLED';
     ext = ext.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'DOC';
     ext = ext.slice(0, 3);
 
-    // Enforce 8-char DOS limit with ~1 short name convention
     if (name.length > 8) {
       name = name.slice(0, 6) + '~1';
     }
@@ -127,6 +169,34 @@
   }
 
   /**
+   * Open the physical 5.25" floppy disk overlay
+   */
+  function openDiskModal() {
+    if (!diskModal) return;
+    diskModal.hidden = false;
+    if (btnEject) {
+      btnEject.setAttribute('aria-expanded', 'true');
+    }
+    if (btnInsertDisk) {
+      btnInsertDisk.focus();
+    }
+    announce('Diskette ejected. Read operator notes or press Escape to re-insert.');
+  }
+
+  /**
+   * Close the physical 5.25" floppy disk overlay
+   */
+  function closeDiskModal() {
+    if (!diskModal) return;
+    diskModal.hidden = true;
+    if (btnEject) {
+      btnEject.setAttribute('aria-expanded', 'false');
+      btnEject.focus();
+    }
+    announce('Diskette re-inserted. Drive head calibrated.');
+  }
+
+  /**
    * Highlight selected row.
    * shouldFocus parameter prevents mouse hover from stealing active keyboard focus.
    */
@@ -170,7 +240,6 @@
     const finalRoute = frag3Destination || REAL_ROUTES[2];
 
     if (prefersReducedMotion) {
-      // Instant swap for reduced motion
       applyReconstructedState(finalRoute);
       return;
     }
@@ -186,7 +255,7 @@
     const targetChars = destinationText.split('');
     const totalChars = targetChars.length;
     let resolvedIndex = 0;
-    const duration = 1500; // 1.5s
+    const duration = 1500;
     const steps = 30;
     const stepInterval = duration / steps;
     const charsPerStep = Math.max(1, Math.ceil(totalChars / steps));
@@ -197,7 +266,6 @@
         clearInterval(reconstructAnimTimer);
         applyReconstructedState(finalRoute);
       } else {
-        // Build intermediate scrambled string
         let displayStr = '';
         for (let i = 0; i < totalChars; i++) {
           if (i < resolvedIndex) {
@@ -206,7 +274,6 @@
             displayStr += glyphs[Math.floor(Math.random() * glyphs.length)];
           }
         }
-        // Write safely to textContent
         frag3TargetEl.textContent = displayStr;
       }
     }, stepInterval);
@@ -219,7 +286,6 @@
     isReconstructed = true;
     isReconstructing = false;
 
-    // Show a short line of text using visitor's short filename, then the link
     frag3Row.classList.add('has-multiline');
     frag3TargetEl.textContent = '';
 
@@ -235,14 +301,10 @@
     frag3TargetEl.appendChild(snippet);
     frag3TargetEl.appendChild(link);
 
-    // Update status badge
     frag3StatusEl.textContent = '[RESTORED]';
     frag3StatusEl.className = 'col-status status-ok';
-
-    // Update row destination attribute
     frag3Row.setAttribute('data-href', finalRoute.path);
 
-    // Button becomes Reset [Esc] with aria-disabled removed
     reconstructBtn.removeAttribute('aria-disabled');
     reconstructBtn.textContent = 'Reset [Esc]';
     reconstructBtn.setAttribute('aria-keyshortcuts', 'Escape');
@@ -260,10 +322,8 @@
     isReconstructed = false;
     isReconstructing = false;
 
-    // Remove multiline formatting
     frag3Row.classList.remove('has-multiline');
 
-    // Reset DOM with visually hidden text for screen readers and aria-hidden glyphs
     frag3TargetEl.textContent = '';
     const wrapper = document.createElement('span');
     wrapper.id = 'frag-3-text';
@@ -289,7 +349,6 @@
     reconstructBtn.textContent = 'Reconstruct fragment 3 [R]';
     reconstructBtn.setAttribute('aria-keyshortcuts', 'r');
 
-    // Return focus to reconstruct button on reset
     reconstructBtn.focus();
 
     announce('Autosave state reset. Fragment 3 is unreadable.');
@@ -301,13 +360,43 @@
   function init() {
     const rawPath = window.location.pathname || '/';
 
-    // 1. Safe filename display (textContent only, truncated, stripped control chars)
+    // 1. Safe filename display
     currentDosFilename = toShortDosFilename(rawPath);
     if (filenameEl) {
       filenameEl.textContent = currentDosFilename;
     }
 
-    // 2. Prefix-matching against route names
+    // 2. Memory Log (Visit 1, 2, 3 progression)
+    const memory = updateMemoryLog(currentDosFilename);
+    const visits = memory.visits;
+    const prevLost = memory.prevLost;
+
+    if (statusAttemptEl) {
+      if (visits === 1) {
+        statusAttemptEl.textContent = 'ATTEMPT #001 // DRIVE C:';
+      } else if (visits === 2) {
+        statusAttemptEl.textContent = `ATTEMPT #002 // PREV: ${prevLost || 'SECTOR 404'}`;
+      } else {
+        statusAttemptEl.textContent = `ATTEMPT #00${visits} // ALIGN DRIFT [E]`;
+      }
+    }
+
+    if (telemetryWearEl) {
+      const wear = Math.min(96, visits * 28);
+      telemetryWearEl.textContent = `HEAD WEAR: ${wear}%`;
+    }
+
+    if (telemetryLogEl) {
+      if (visits === 1) {
+        telemetryLogEl.textContent = 'STATUS: INITIAL READ';
+      } else if (visits === 2) {
+        telemetryLogEl.textContent = `PREV LOST: ${prevLost || 'DOC.BAK'}`;
+      } else {
+        telemetryLogEl.textContent = 'ATTN: 3+ READ ERRORS // EJECT DISKETTE [E]';
+      }
+    }
+
+    // 3. Prefix-matching against route names
     const prefixMatch = findPrefixMatch(rawPath);
     if (prefixMatch) {
       if (matchStatusEl) {
@@ -329,7 +418,6 @@
       }
     }
 
-    // Order routes based on prefix match
     const ordered = orderRoutes(prefixMatch);
     const route1 = ordered[0] || REAL_ROUTES[0];
     const route2 = ordered[1] || REAL_ROUTES[1];
@@ -370,19 +458,17 @@
     // Row click listeners
     fragRows.forEach((row, i) => {
       row.addEventListener('click', (e) => {
-        // If clicking directly on an anchor, default browser navigation handles it
         if (e.target.tagName.toLowerCase() !== 'a') {
           activateRow(row);
         }
       });
 
-      // Remove row.focus() from mouseenter path
       row.addEventListener('mouseenter', () => {
         setSelection(i, false);
       });
     });
 
-    // Sync selectedIndex to the focused row on focusin
+    // Focus synchronization
     document.addEventListener('focusin', (e) => {
       const row = e.target.closest('.fragment-row');
       if (row) {
@@ -396,10 +482,9 @@
       }
     });
 
-    // Button click listener
+    // Button click listeners
     if (reconstructBtn) {
       reconstructBtn.addEventListener('click', () => {
-        // Return early if currently reconstructing (aria-disabled)
         if (reconstructBtn.getAttribute('aria-disabled') === 'true') {
           return;
         }
@@ -411,15 +496,42 @@
       });
     }
 
+    if (btnEject) {
+      btnEject.addEventListener('click', openDiskModal);
+    }
+
+    if (btnInsertDisk) {
+      btnInsertDisk.addEventListener('click', closeDiskModal);
+    }
+
+    if (diskBackdrop) {
+      diskBackdrop.addEventListener('click', closeDiskModal);
+    }
+
     // Global keyboard listener
     document.addEventListener('keydown', (e) => {
-      // 1. Return early if ctrlKey/metaKey/altKey is held
       if (e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
 
-      // Ignore if user is typing in any input or form control
       if (['input', 'textarea', 'select'].includes((e.target.tagName || '').toLowerCase())) {
+        return;
+      }
+
+      // If disk modal is open, trap keys
+      if (diskModal && !diskModal.hidden) {
+        if (e.key === 'Escape' || e.key === 'Enter') {
+          e.preventDefault();
+          closeDiskModal();
+          return;
+        }
+        if (e.key === 'h' || e.key === 'H') {
+          e.preventDefault();
+          if (homeLink) {
+            window.location.href = homeLink.getAttribute('href') || '/';
+          }
+          return;
+        }
         return;
       }
 
@@ -435,7 +547,6 @@
           break;
 
         case 'Enter':
-          // Return early for Enter when the event target is inside a link or button
           if (e.target && e.target.closest && e.target.closest('a, button')) {
             return;
           }
@@ -449,6 +560,12 @@
           if (!isReconstructed && !isReconstructing) {
             triggerReconstruction();
           }
+          break;
+
+        case 'e':
+        case 'E':
+          e.preventDefault();
+          openDiskModal();
           break;
 
         case 'h':
@@ -468,11 +585,9 @@
       }
     });
 
-    // Initial polite announcement
-    announce(`Autosave recovery screen loaded. ${currentDosFilename}. 2 of 3 fragments recovered. Use Up and Down arrow keys to navigate rows.`);
+    announce(`Autosave recovery screen loaded. ${currentDosFilename}. Attempt #${visits}. Use Up and Down arrow keys to navigate rows.`);
   }
 
-  // Run on DOMContentLoaded or immediately if already ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {

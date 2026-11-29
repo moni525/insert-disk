@@ -15,10 +15,10 @@
     <header class="status-bar" aria-label="System status">
       <div class="status-bar-left">
         <span>AUTOSAVE RECOVERY v2.1c</span>
-        <span>DRIVE C:</span>
+        <span id="status-drive">DRIVE C:</span>
       </div>
       <div class="status-bar-right">
-        <span>ERR: 404 NOT FOUND</span>
+        <span id="status-attempt">ATTEMPT #001 // ERR: 404</span>
       </div>
     </header>
 
@@ -32,6 +32,11 @@
         <p class="diagnostic-lead">
           Recovered 2 of 3 fragments of &ldquo;<span id="target-filename" class="target-badge">UNTITL~1.DOC</span>&rdquo;. Fragment 3 is unreadable.
         </p>
+        <div id="telemetry-bar" class="telemetry-bar" aria-label="Drive telemetry">
+          <span>TRACK: 404</span>
+          <span id="telemetry-wear">HEAD WEAR: 0%</span>
+          <span id="telemetry-log">STATUS: INITIAL READ</span>
+        </div>
         <p class="match-indicator" id="match-indicator-wrap">
           Route search: <span id="match-status" class="match-none">no close match found</span>
         </p>
@@ -83,6 +88,10 @@
           Reconstruct fragment 3 [R]
         </button>
 
+        <button type="button" id="btn-eject" class="btn-eject" aria-keyshortcuts="e" aria-expanded="false" aria-controls="disk-modal">
+          Eject Diskette [E]
+        </button>
+
         <a href="/" class="link-escape" id="link-home" aria-keyshortcuts="h">
           Open working directory [H]
         </a>
@@ -93,10 +102,47 @@
         <span><kbd>&uarr;</kbd>/<kbd>&darr;</kbd> Select</span>
         <span><kbd>Enter</kbd> Open file</span>
         <span><kbd>R</kbd> Reconstruct</span>
+        <span><kbd>E</kbd> Eject</span>
         <span><kbd>H</kbd> Home</span>
         <span><kbd>Esc</kbd> Reset</span>
       </footer>
     </div>
   </main>
+
+  <!-- Physical Floppy Diskette Overlay [E] -->
+  <div id="disk-modal" class="disk-modal" hidden role="dialog" aria-modal="true" aria-labelledby="disk-modal-title">
+    <div class="disk-backdrop" id="disk-backdrop"></div>
+    <div class="disk-sleeve">
+      <div class="disk-body">
+        <div class="disk-notch" aria-hidden="true"></div>
+        <div class="disk-hub" aria-hidden="true">
+          <div class="disk-hub-ring"></div>
+          <div class="disk-window"></div>
+        </div>
+        <div class="disk-label-sticker">
+          <div class="disk-label-header">
+            <span id="disk-modal-title" class="disk-label-title">HAX·404 FLOPPY DISKETTE — 5.25&quot; DS/DD</span>
+            <span class="disk-label-track">TRACK 404 / HD 0</span>
+          </div>
+          <div class="disk-label-notes">
+            <p class="operator-note">
+              <strong class="note-heading">OPERATOR LOG // 29-NOV-1988:</strong><br>
+              &ldquo;Sector 404 unreadable. Carrier signal dropped at 17:17 IST.<br>
+              If lost in static, do not stay stranded in buffer.<br>
+              The working directory route is intact: <a href="/" class="disk-note-link">C:\DOCS [H]</a>&rdquo;
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="disk-actions">
+        <button type="button" id="btn-insert-disk" class="btn-insert-disk">
+          &larr; Re-insert Diskette [Enter / Esc]
+        </button>
+        <a href="/" class="link-escape-disk">
+          Open working directory [H] &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
