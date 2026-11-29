@@ -32,6 +32,9 @@
         <p class="diagnostic-lead">
           Recovered 2 of 3 fragments of &ldquo;<span id="target-filename" class="target-badge">UNTITL~1.DOC</span>&rdquo;. Fragment 3 is unreadable.
         </p>
+        <p class="match-indicator" id="match-indicator-wrap">
+          Route search: <span id="match-status" class="match-none">no close match found</span>
+        </p>
       </section>
 
       <!-- Recovery File Fragment Table -->
@@ -47,7 +50,7 @@
           <div class="fragment-row is-selected" role="listitem" tabindex="0" data-index="0" data-href="/docs/">
             <span class="col-part">01/03</span>
             <span class="col-target"><a class="path-link" href="/docs/">/docs/ (DOCS\ — Project Documentation)</a></span>
-            <span class="col-status status-ok">[RECOVERED]</span>
+            <span class="col-status status-ok" id="frag-1-status">[RECOVERED]</span>
           </div>
 
           <!-- Fragment 2 -->
@@ -61,7 +64,10 @@
           <div class="fragment-row" role="listitem" tabindex="0" data-index="2" id="fragment-3-row" data-href="/archive/">
             <span class="col-part">03/03</span>
             <span class="col-target" id="frag-3-target">
-              <span class="fragment-garbled" id="frag-3-text" aria-label="Corrupted fragment">▒▒▒▒▒▒▒▒</span>
+              <span id="frag-3-text">
+                <span class="sr-only">Corrupted data fragment</span>
+                <span class="fragment-garbled" aria-hidden="true">▒▒▒▒▒▒▒▒</span>
+              </span>
             </span>
             <span class="col-status status-damaged" id="frag-3-status">[DAMAGED]</span>
           </div>

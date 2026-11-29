@@ -13,9 +13,17 @@
     { path: '/archive/', name: 'ARCHIVE\\', desc: 'Previous Revisions' }
   ];
 
+  // Segment prefixes for route matching
+  const ROUTE_PREFIXES = {
+    '/docs/': ['doc', 'docs', 'documentation', 'document'],
+    '/notes/': ['note', 'notes'],
+    '/archive/': ['arch', 'archive', 'archives', 'bak']
+  };
+
   // DOM Elements
   const filenameEl = document.getElementById('target-filename');
-  const fragListEl = document.getElementById('fragment-list');
+  const matchStatusEl = document.getElementById('match-status');
+  const frag1StatusEl = document.getElementById('frag-1-status');
   const frag3TargetEl = document.getElementById('frag-3-target');
   const frag3StatusEl = document.getElementById('frag-3-status');
   const frag3Row = document.getElementById('fragment-3-row');
@@ -30,6 +38,7 @@
   let selectedIndex = 0;
   let fragRows = [];
   let frag3Destination = null;
+  let currentDosFilename = 'UNTITL~1.DOC';
 
   /**
    * Sanitizes input to avoid XSS / control characters.
@@ -48,7 +57,6 @@
    */
   function toShortDosFilename(pathname) {
     const sanitized = sanitizePath(pathname);
-    // Split by slash and filter empty parts
     const segments = sanitized.split('/').filter(Boolean);
     let target = segments.length > 0 ? segments[segments.length - 1] : 'UNTITLED';
 
@@ -75,48 +83,35 @@
   }
 
   /**
-   * Simple string similarity calculation (Levenshtein distance)
+   * Compare each path segment and prefix-match against route names.
+   * Returns matching route object or null.
    */
-  function levenshtein(a, b) {
-    const matrix = [];
-    for (let i = 0; i <= b.length; i++) matrix[i] = [i];
-    for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  function findPrefixMatch(pathname) {
+    const sanitized = sanitizePath(pathname).toLowerCase();
+    const segments = sanitized.split('/').filter(Boolean);
 
-    for (let i = 1; i <= b.length; i++) {
-      for (let j = 1; j <= a.length; j++) {
-        if (b.charAt(i - 1) === a.charAt(j - 1)) {
-          matrix[i][j] = matrix[i - 1][j - 1];
-        } else {
-          matrix[i][j] = Math.min(
-            matrix[i - 1][j - 1] + 1, // substitution
-            matrix[i][j - 1] + 1,     // insertion
-            matrix[i - 1][j] + 1      // deletion
-          );
+    for (const segment of segments) {
+      for (const route of REAL_ROUTES) {
+        const prefixes = ROUTE_PREFIXES[route.path] || [];
+        for (const prefix of prefixes) {
+          if (segment === prefix || segment.startsWith(prefix)) {
+            return route;
+          }
         }
       }
     }
-    return matrix[b.length][a.length];
+    return null;
   }
 
   /**
-   * Match requested path against real site routes
+   * Sort routes placing prefix match first if found
    */
-  function rankRoutes(pathname) {
-    const sanitized = sanitizePath(pathname).toLowerCase();
-    const scored = REAL_ROUTES.map(route => {
-      const routePath = route.path.toLowerCase();
-      const routeName = route.name.toLowerCase();
-      // Direct token match bonus
-      let bonus = 0;
-      if (sanitized.includes(routeName.replace('\\', '')) || sanitized.includes(routePath.replace(/\//g, ''))) {
-        bonus = -5;
-      }
-      const dist = levenshtein(sanitized, routePath) + bonus;
-      return { route, dist };
-    });
-
-    scored.sort((a, b) => a.dist - b.dist);
-    return scored.map(s => s.route);
+  function orderRoutes(prefixMatch) {
+    if (!prefixMatch) {
+      return [...REAL_ROUTES];
+    }
+    const remainder = REAL_ROUTES.filter(r => r.path !== prefixMatch.path);
+    return [prefixMatch, ...remainder];
   }
 
   /**
@@ -132,19 +127,19 @@
   }
 
   /**
-   * Highlight selected row
+   * Highlight selected row.
+   * shouldFocus parameter prevents mouse hover from stealing active keyboard focus.
    */
-  function setSelection(index) {
+  function setSelection(index, shouldFocus) {
     fragRows = Array.from(document.querySelectorAll('.fragment-row'));
     if (!fragRows.length) return;
 
     selectedIndex = (index + fragRows.length) % fragRows.length;
     fragRows.forEach((row, i) => {
-      if (i === selectedIndex) {
-        row.classList.add('is-selected');
+      const isCurrent = (i === selectedIndex);
+      row.classList.toggle('is-selected', isCurrent);
+      if (isCurrent && shouldFocus) {
         row.focus();
-      } else {
-        row.classList.remove('is-selected');
       }
     });
   }
@@ -173,20 +168,20 @@
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finalRoute = frag3Destination || REAL_ROUTES[2];
-    const destinationText = `${finalRoute.path} (${finalRoute.name} — ${finalRoute.desc})`;
 
     if (prefersReducedMotion) {
       // Instant swap for reduced motion
-      applyReconstructedState(finalRoute, destinationText);
+      applyReconstructedState(finalRoute);
       return;
     }
 
     // Left-to-right decipher animation over ~1.5 seconds
     isReconstructing = true;
-    reconstructBtn.disabled = true;
+    reconstructBtn.setAttribute('aria-disabled', 'true');
     reconstructBtn.textContent = 'Reconstructing...';
     announce('Reconstructing fragment 3...');
 
+    const destinationText = `→ ${finalRoute.path} (${finalRoute.name} — ${finalRoute.desc})`;
     const glyphs = ['▒', '░', '▓', '·', '/', '0', '1', '?', '#', '%', 'X'];
     const targetChars = destinationText.split('');
     const totalChars = targetChars.length;
@@ -200,7 +195,7 @@
       resolvedIndex += charsPerStep;
       if (resolvedIndex >= totalChars) {
         clearInterval(reconstructAnimTimer);
-        applyReconstructedState(finalRoute, destinationText);
+        applyReconstructedState(finalRoute);
       } else {
         // Build intermediate scrambled string
         let displayStr = '';
@@ -218,18 +213,26 @@
   }
 
   /**
-   * Set reconstructed DOM state
+   * Set reconstructed DOM state showing short text line with short filename, then link
    */
-  function applyReconstructedState(finalRoute, destinationText) {
+  function applyReconstructedState(finalRoute) {
     isReconstructed = true;
     isReconstructing = false;
 
-    // Build link element securely
+    // Show a short line of text using visitor's short filename, then the link
+    frag3Row.classList.add('has-multiline');
     frag3TargetEl.textContent = '';
+
+    const snippet = document.createElement('span');
+    snippet.className = 'recovered-snippet';
+    snippet.textContent = `REC // ${currentDosFilename}: "Fragment 3 data intact. Sector 404 resolved."`;
+
     const link = document.createElement('a');
     link.className = 'path-link';
     link.href = finalRoute.path;
-    link.textContent = destinationText;
+    link.textContent = `→ Open file: ${finalRoute.path} (${finalRoute.name} — ${finalRoute.desc})`;
+
+    frag3TargetEl.appendChild(snippet);
     frag3TargetEl.appendChild(link);
 
     // Update status badge
@@ -239,12 +242,12 @@
     // Update row destination attribute
     frag3Row.setAttribute('data-href', finalRoute.path);
 
-    // Button becomes Reset [Esc]
-    reconstructBtn.disabled = false;
+    // Button becomes Reset [Esc] with aria-disabled removed
+    reconstructBtn.removeAttribute('aria-disabled');
     reconstructBtn.textContent = 'Reset [Esc]';
     reconstructBtn.setAttribute('aria-keyshortcuts', 'Escape');
 
-    announce(`Fragment 3 restored: ${destinationText}. Press Enter to open or Escape to reset.`);
+    announce(`Fragment 3 restored for ${currentDosFilename}. Press Enter to open or Escape to reset.`);
   }
 
   /**
@@ -257,22 +260,37 @@
     isReconstructed = false;
     isReconstructing = false;
 
-    // Reset DOM
+    // Remove multiline formatting
+    frag3Row.classList.remove('has-multiline');
+
+    // Reset DOM with visually hidden text for screen readers and aria-hidden glyphs
     frag3TargetEl.textContent = '';
+    const wrapper = document.createElement('span');
+    wrapper.id = 'frag-3-text';
+
+    const srSpan = document.createElement('span');
+    srSpan.className = 'sr-only';
+    srSpan.textContent = 'Corrupted data fragment';
+
     const garbledSpan = document.createElement('span');
     garbledSpan.className = 'fragment-garbled';
-    garbledSpan.id = 'frag-3-text';
-    garbledSpan.setAttribute('aria-label', 'Corrupted fragment');
+    garbledSpan.setAttribute('aria-hidden', 'true');
     garbledSpan.textContent = '▒▒▒▒▒▒▒▒';
-    frag3TargetEl.appendChild(garbledSpan);
+
+    wrapper.appendChild(srSpan);
+    wrapper.appendChild(garbledSpan);
+    frag3TargetEl.appendChild(wrapper);
 
     frag3StatusEl.textContent = '[DAMAGED]';
     frag3StatusEl.className = 'col-status status-damaged';
     frag3Row.setAttribute('data-href', (frag3Destination && frag3Destination.path) || '/archive/');
 
-    reconstructBtn.disabled = false;
+    reconstructBtn.removeAttribute('aria-disabled');
     reconstructBtn.textContent = 'Reconstruct fragment 3 [R]';
     reconstructBtn.setAttribute('aria-keyshortcuts', 'r');
+
+    // Return focus to reconstruct button on reset
+    reconstructBtn.focus();
 
     announce('Autosave state reset. Fragment 3 is unreadable.');
   }
@@ -284,16 +302,38 @@
     const rawPath = window.location.pathname || '/';
 
     // 1. Safe filename display (textContent only, truncated, stripped control chars)
-    const dosFilename = toShortDosFilename(rawPath);
+    currentDosFilename = toShortDosFilename(rawPath);
     if (filenameEl) {
-      filenameEl.textContent = dosFilename;
+      filenameEl.textContent = currentDosFilename;
     }
 
-    // 2. Fuzzy match against real routes
-    const ranked = rankRoutes(rawPath);
-    const route1 = ranked[0] || REAL_ROUTES[0];
-    const route2 = ranked[1] || REAL_ROUTES[1];
-    frag3Destination = ranked[2] || REAL_ROUTES[2];
+    // 2. Prefix-matching against route names
+    const prefixMatch = findPrefixMatch(rawPath);
+    if (prefixMatch) {
+      if (matchStatusEl) {
+        matchStatusEl.textContent = `[CLOSEST MATCH] ${prefixMatch.name}`;
+        matchStatusEl.className = 'match-status';
+      }
+      if (frag1StatusEl) {
+        frag1StatusEl.textContent = '[CLOSEST MATCH]';
+        frag1StatusEl.className = 'col-status status-match';
+      }
+    } else {
+      if (matchStatusEl) {
+        matchStatusEl.textContent = 'no close match found';
+        matchStatusEl.className = 'match-none';
+      }
+      if (frag1StatusEl) {
+        frag1StatusEl.textContent = '[RECOVERED]';
+        frag1StatusEl.className = 'col-status status-ok';
+      }
+    }
+
+    // Order routes based on prefix match
+    const ordered = orderRoutes(prefixMatch);
+    const route1 = ordered[0] || REAL_ROUTES[0];
+    const route2 = ordered[1] || REAL_ROUTES[1];
+    frag3Destination = ordered[2] || REAL_ROUTES[2];
 
     // Populate Fragment 1 & 2
     fragRows = Array.from(document.querySelectorAll('.fragment-row'));
@@ -335,14 +375,34 @@
           activateRow(row);
         }
       });
+
+      // Remove row.focus() from mouseenter path
       row.addEventListener('mouseenter', () => {
-        setSelection(i);
+        setSelection(i, false);
       });
+    });
+
+    // Sync selectedIndex to the focused row on focusin
+    document.addEventListener('focusin', (e) => {
+      const row = e.target.closest('.fragment-row');
+      if (row) {
+        const idx = fragRows.indexOf(row);
+        if (idx !== -1) {
+          selectedIndex = idx;
+          fragRows.forEach((r, i) => {
+            r.classList.toggle('is-selected', i === selectedIndex);
+          });
+        }
+      }
     });
 
     // Button click listener
     if (reconstructBtn) {
       reconstructBtn.addEventListener('click', () => {
+        // Return early if currently reconstructing (aria-disabled)
+        if (reconstructBtn.getAttribute('aria-disabled') === 'true') {
+          return;
+        }
         if (isReconstructed) {
           resetReconstruction();
         } else {
@@ -353,6 +413,11 @@
 
     // Global keyboard listener
     document.addEventListener('keydown', (e) => {
+      // 1. Return early if ctrlKey/metaKey/altKey is held
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+
       // Ignore if user is typing in any input or form control
       if (['input', 'textarea', 'select'].includes((e.target.tagName || '').toLowerCase())) {
         return;
@@ -361,15 +426,19 @@
       switch (e.key) {
         case 'ArrowUp':
           e.preventDefault();
-          setSelection(selectedIndex - 1);
+          setSelection(selectedIndex - 1, true);
           break;
 
         case 'ArrowDown':
           e.preventDefault();
-          setSelection(selectedIndex + 1);
+          setSelection(selectedIndex + 1, true);
           break;
 
         case 'Enter':
+          // Return early for Enter when the event target is inside a link or button
+          if (e.target && e.target.closest && e.target.closest('a, button')) {
+            return;
+          }
           e.preventDefault();
           activateRow(fragRows[selectedIndex]);
           break;
@@ -400,7 +469,7 @@
     });
 
     // Initial polite announcement
-    announce(`Autosave recovery screen loaded. ${dosFilename}. 2 of 3 fragments recovered. Use Up and Down arrow keys to navigate rows.`);
+    announce(`Autosave recovery screen loaded. ${currentDosFilename}. 2 of 3 fragments recovered. Use Up and Down arrow keys to navigate rows.`);
   }
 
   // Run on DOMContentLoaded or immediately if already ready
