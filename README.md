@@ -8,11 +8,13 @@ A late-1980s DOS word-processor autosave recovery screen that serves as the site
 
 ---
 
-## Live URL
+## Live URLs
 
-- **Site root:** `https://6b0c1b616aa36041a321fff5--insert-disk.netlify.app/`
-- **Test broken URL:** `https://6b0c1b616aa36041a321fff5--insert-disk.netlify.app/nope`
-- **Test nested broken URL:** `https://6b0c1b616aa36041a321fff5--insert-disk.netlify.app/a/b/c`
+- **Production Root:** [`https://insert-disk.netlify.app/`](https://insert-disk.netlify.app/)
+- **Test Broken URL (Single-segment):** [`https://insert-disk.netlify.app/this-does-not-exist`](https://insert-disk.netlify.app/this-does-not-exist)
+- **Test Broken URL (Deep nested):** [`https://insert-disk.netlify.app/docs/chapter-3/untitled-9`](https://insert-disk.netlify.app/docs/chapter-3/untitled-9)
+- **Test Broken URL (Arbitrary):** [`https://insert-disk.netlify.app/a/b/c`](https://insert-disk.netlify.app/a/b/c)
+- **Deploy Preview (Immutable):** [`https://6b0c1d7f6ce798903f2c336b--insert-disk.netlify.app/`](https://6b0c1d7f6ce798903f2c336b--insert-disk.netlify.app/)
 
 ---
 
