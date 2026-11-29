@@ -3,18 +3,94 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>404 — AUTOSAVE RECOVERY [STUB]</title>
-  <style>
-    body { background: #1a1a16; color: #ffcf7b; font-family: monospace; padding: 2rem; }
-    h1 { font-size: 1.25rem; }
-    p  { color: #c9a45f; }
-    a  { color: #9dff7a; }
-  </style>
+  <title>404 · AUTOSAVE RECOVERY — insert-disk</title>
+  <meta name="description" content="Autosave recovery system: fragment 3 is unreadable. Reconstruct fragment or return to working directory.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/recovery.js" defer></script>
 </head>
 <body>
-  <p>DOCUMENT RECOVERY SYSTEM v1.0</p>
-  <h1>AUTOSAVE RECOVERY — STUB</h1>
-  <p>Fragment not found. This is the deployment-verification stub.</p>
-  <a href="/">Open working directory [H]</a>
+  <main class="terminal-cabinet" role="main" aria-label="Autosave Recovery Terminal">
+    <!-- DOS Status Bar -->
+    <header class="status-bar" aria-label="System status">
+      <div class="status-bar-left">
+        <span>AUTOSAVE RECOVERY v2.1c</span>
+        <span>DRIVE C:</span>
+      </div>
+      <div class="status-bar-right">
+        <span>ERR: 404 NOT FOUND</span>
+      </div>
+    </header>
+
+    <div class="terminal-screen">
+      <!-- Diagnostic Heading -->
+      <section class="terminal-header">
+        <h1 class="system-title">
+          <span>AUTOSAVE RECOVERY</span>
+          <span class="cursor-block" aria-hidden="true"></span>
+        </h1>
+        <p class="diagnostic-lead">
+          Recovered 2 of 3 fragments of &ldquo;<span id="target-filename" class="target-badge">UNTITL~1.DOC</span>&rdquo;. Fragment 3 is unreadable.
+        </p>
+      </section>
+
+      <!-- Recovery File Fragment Table -->
+      <section class="recovery-table-container" aria-label="Document fragments">
+        <div class="table-legend-row" aria-hidden="true">
+          <span>PART</span>
+          <span>TARGET ROUTE / IDENTIFIER</span>
+          <span style="text-align: right;">STATUS</span>
+        </div>
+
+        <div id="fragment-list" role="list">
+          <!-- Fragment 1 -->
+          <div class="fragment-row is-selected" role="listitem" tabindex="0" data-index="0" data-href="/docs/">
+            <span class="col-part">01/03</span>
+            <span class="col-target"><a class="path-link" href="/docs/">/docs/ (DOCS\ — Project Documentation)</a></span>
+            <span class="col-status status-ok">[RECOVERED]</span>
+          </div>
+
+          <!-- Fragment 2 -->
+          <div class="fragment-row" role="listitem" tabindex="0" data-index="1" data-href="/notes/">
+            <span class="col-part">02/03</span>
+            <span class="col-target"><a class="path-link" href="/notes/">/notes/ (NOTES\ — Session Notes)</a></span>
+            <span class="col-status status-ok">[RECOVERED]</span>
+          </div>
+
+          <!-- Fragment 3 (Damaged / Unreadable until reconstructed) -->
+          <div class="fragment-row" role="listitem" tabindex="0" data-index="2" id="fragment-3-row" data-href="/archive/">
+            <span class="col-part">03/03</span>
+            <span class="col-target" id="frag-3-target">
+              <span class="fragment-garbled" id="frag-3-text" aria-label="Corrupted fragment">▒▒▒▒▒▒▒▒</span>
+            </span>
+            <span class="col-status status-damaged" id="frag-3-status">[DAMAGED]</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen reader polite live region for reconstruction feedback -->
+      <div id="status-live" class="sr-only" aria-live="polite" role="status"></div>
+
+      <!-- Action Controls -->
+      <section class="controls-panel" aria-label="Actions">
+        <button type="button" id="btn-reconstruct" class="btn-reconstruct" aria-keyshortcuts="r">
+          Reconstruct fragment 3 [R]
+        </button>
+
+        <a href="/" class="link-escape" id="link-home" aria-keyshortcuts="h">
+          Open working directory [H]
+        </a>
+      </section>
+
+      <!-- Keyboard Command Legend (Hidden below 480px) -->
+      <footer class="key-legend" aria-label="Keyboard shortcuts">
+        <span><kbd>&uarr;</kbd>/<kbd>&darr;</kbd> Select</span>
+        <span><kbd>Enter</kbd> Open file</span>
+        <span><kbd>R</kbd> Reconstruct</span>
+        <span><kbd>H</kbd> Home</span>
+        <span><kbd>Esc</kbd> Reset</span>
+      </footer>
+    </div>
+  </main>
 </body>
 </html>

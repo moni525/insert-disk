@@ -1,0 +1,5 @@
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Font Name: VT323
+Designer: Peter Hull
+Source: Google Fonts (SIL Open Font License, Version 1.1)
+Copyright (c) 2011, Peter Hull (peter.hull90@gmail.com).
