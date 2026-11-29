@@ -1,0 +1,4 @@
+[build]
+  publish = "public"
+
+# No SPA catch-all — let Netlify serve 404.html natively for all unmatched paths
