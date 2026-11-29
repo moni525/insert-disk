@@ -10,10 +10,9 @@ A late-1980s DOS word-processor autosave recovery screen that serves as the site
 
 ## Live URL
 
-<!-- Fill in after first deploy -->
-- **Site root:** `https://your-site.netlify.app/`
-- **Test broken URL:** `https://your-site.netlify.app/this-does-not-exist`
-- **Test nested broken URL:** `https://your-site.netlify.app/a/b/c`
+- **Site root:** `https://6b0c1b616aa36041a321fff5--insert-disk.netlify.app/`
+- **Test broken URL:** `https://6b0c1b616aa36041a321fff5--insert-disk.netlify.app/nope`
+- **Test nested broken URL:** `https://6b0c1b616aa36041a321fff5--insert-disk.netlify.app/a/b/c`
 
 ---
 
