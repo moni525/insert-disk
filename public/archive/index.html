@@ -4,27 +4,42 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ARCHIVE\ — insert-disk</title>
-  <style>
-    :root { --bg: #1a1a16; --fg: #ffcf7b; --dim: #c9a45f; --green: #9dff7a; --border: #666258; }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--fg); font-family: "Courier New", Courier, monospace;
-           min-height: 100dvh; padding: 2rem 1.5rem; }
-    .statusbar { font-size: 0.875rem; color: var(--bg); background: var(--fg);
-                 padding: 0.2em 0.5em; margin-bottom: 1.5rem; display: flex; justify-content: space-between; }
-    h1 { font-size: 1.1rem; margin-bottom: 0.4rem; }
-    p  { color: var(--dim); font-size: 0.875rem; margin-top: 0.75rem; }
-    a  { color: var(--green); }
-    a:hover, a:focus-visible { text-decoration: underline; outline: 2px solid var(--green); outline-offset: 2px; }
-  </style>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
 <body>
-  <div class="statusbar">
-    <span>ARCHIVE\</span>
-    <span>7 files</span>
+  <div class="terminal-cabinet">
+    <header class="status-bar" role="banner" aria-label="System status">
+      <div class="status-bar-left">
+        <span class="status-disk-id">A:\ARCHIVE\</span>
+      </div>
+      <div class="status-bar-right">
+        <span>3 FILES RECOVERED</span>
+      </div>
+    </header>
+
+    <main class="terminal-screen" id="main-content">
+      <header class="terminal-header">
+        <h1 class="system-title">
+          <span>ARCHIVE\</span>
+          <span class="cursor-block" aria-hidden="true"></span>
+        </h1>
+        <div class="story-lead">
+          <p>Previous revision backups archived on secondary tracks.</p>
+        </div>
+      </header>
+
+      <div class="companion-card">
+        <div class="companion-files">
+          <p><strong>REV-001.BAK</strong> &mdash; 14,200 bytes &mdash; initial outline</p>
+          <p><strong>REV-002.BAK</strong> &mdash; 22,048 bytes &mdash; "chapter 3 outline, crossed out."</p>
+          <p><strong>DRAFT-FINAL.DOC</strong> &mdash; 31,744 bytes &mdash; superseded submission draft</p>
+        </div>
+        <p class="companion-copy">Archive index complete. 0 corrupted sectors detected in archive partition.</p>
+      </div>
+
+      <a href="/" class="link-back-workdir">&larr; Open working directory</a>
+    </main>
   </div>
-  <h1>ARCHIVE\  — Previous Revisions</h1>
-  <p>REV-001.BAK &nbsp; REV-002.BAK &nbsp; DRAFT-FINAL.DOC</p>
-  <p>Archive index complete. 0 corrupted sectors.</p>
-  <p style="margin-top:1.5rem"><a href="/">← Open working directory</a></p>
 </body>
 </html>

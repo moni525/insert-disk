@@ -4,27 +4,42 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NOTES\ — insert-disk</title>
-  <style>
-    :root { --bg: #1a1a16; --fg: #ffcf7b; --dim: #c9a45f; --green: #9dff7a; --border: #666258; }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--fg); font-family: "Courier New", Courier, monospace;
-           min-height: 100dvh; padding: 2rem 1.5rem; }
-    .statusbar { font-size: 0.875rem; color: var(--bg); background: var(--fg);
-                 padding: 0.2em 0.5em; margin-bottom: 1.5rem; display: flex; justify-content: space-between; }
-    h1 { font-size: 1.1rem; margin-bottom: 0.4rem; }
-    p  { color: var(--dim); font-size: 0.875rem; margin-top: 0.75rem; }
-    a  { color: var(--green); }
-    a:hover, a:focus-visible { text-decoration: underline; outline: 2px solid var(--green); outline-offset: 2px; }
-  </style>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
 <body>
-  <div class="statusbar">
-    <span>NOTES\</span>
-    <span>12 files</span>
+  <div class="terminal-cabinet">
+    <header class="status-bar" role="banner" aria-label="System status">
+      <div class="status-bar-left">
+        <span class="status-disk-id">A:\NOTES\</span>
+      </div>
+      <div class="status-bar-right">
+        <span>3 FILES RECOVERED</span>
+      </div>
+    </header>
+
+    <main class="terminal-screen" id="main-content">
+      <header class="terminal-header">
+        <h1 class="system-title">
+          <span>NOTES\</span>
+          <span class="cursor-block" aria-hidden="true"></span>
+        </h1>
+        <div class="story-lead">
+          <p>Session scratchpad entries saved before the power cut at 17:17.</p>
+        </div>
+      </header>
+
+      <div class="companion-card">
+        <div class="companion-files">
+          <p><strong>SESSION-1.TXT</strong> &mdash; 3,040 bytes &mdash; night shift log part 1</p>
+          <p><strong>SESSION-2.TXT</strong> &mdash; 1,840 bytes &mdash; "power flickered again."</p>
+          <p><strong>MEETING.DOC</strong> &mdash; 6,144 bytes &mdash; handoff agenda</p>
+        </div>
+        <p class="companion-copy">All notes intact. Sector buffers flushed at 17:16:42 IST.</p>
+      </div>
+
+      <a href="/" class="link-back-workdir">&larr; Open working directory</a>
+    </main>
   </div>
-  <h1>NOTES\  — Session Notes</h1>
-  <p>SESSION-1.TXT &nbsp; SESSION-2.TXT &nbsp; MEETING.DOC &nbsp; ...</p>
-  <p>All notes intact. Last saved: 29-NOV-1988 17:17</p>
-  <p style="margin-top:1.5rem"><a href="/">← Open working directory</a></p>
 </body>
 </html>

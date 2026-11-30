@@ -3,36 +3,73 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Working Directory — insert-disk</title>
-  <style>
-    :root { --bg: #1a1a16; --fg: #ffcf7b; --dim: #c9a45f; --green: #9dff7a; --border: #666258; }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--fg); font-family: "Courier New", Courier, monospace;
-           min-height: 100dvh; padding: 2rem 1.5rem; }
-    .statusbar { font-size: 0.875rem; color: var(--bg); background: var(--fg);
-                 padding: 0.2em 0.5em; margin-bottom: 1.5rem; display: flex; justify-content: space-between; }
-    h1 { font-size: 1.1rem; margin-bottom: 0.4rem; }
-    .subtitle { color: var(--dim); font-size: 0.875rem; margin-bottom: 1.5rem; }
-    nav ul { list-style: none; border: 1px solid var(--border); padding: 0.5rem; display: inline-flex; flex-direction: column; gap: 0.3rem; }
-    nav li a { color: var(--green); text-decoration: none; font-size: 0.95rem; }
-    nav li a:hover, nav li a:focus-visible { text-decoration: underline; outline: 2px solid var(--green); outline-offset: 2px; }
-    .footer { margin-top: 2rem; color: var(--dim); font-size: 0.875rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
-  </style>
+  <title>WORKING DIRECTORY — A:\</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
 <body>
-  <div class="statusbar">
-    <span>WORKING DIRECTORY  C:\DOCS</span>
-    <span>F1=HELP  F3=OPEN  F10=MENU</span>
+  <div class="terminal-cabinet">
+    <header class="status-bar" role="banner" aria-label="System status">
+      <div class="status-bar-left">
+        <span class="status-disk-id">A:\</span>
+      </div>
+      <div class="status-bar-right">
+        <span>NIGHT SHIFT DISK  READ-ONLY</span>
+      </div>
+    </header>
+
+    <main class="terminal-screen" id="main-content">
+      <header class="terminal-header">
+        <h1 class="system-title">
+          <span>WORKING DIRECTORY</span>
+          <span class="cursor-block" aria-hidden="true"></span>
+        </h1>
+        <div class="story-lead">
+          <p>Someone worked on this disk all night on 29 November 1988. The power cut out at 17:17.</p>
+          <p>Everything below was recovered. One file never got saved.</p>
+        </div>
+      </header>
+
+      <nav aria-label="Recovered directory contents">
+        <ul class="directory-list">
+          <li>
+            <a href="/docs/" class="directory-row">
+              <div class="directory-row-head">
+                <span class="folder-name">DOCS\</span>
+                <span class="folder-desc">project documentation</span>
+              </div>
+              <p class="folder-preview">README.TXT: if this disk is damaged, press H.</p>
+            </a>
+          </li>
+          <li>
+            <a href="/notes/" class="directory-row">
+              <div class="directory-row-head">
+                <span class="folder-name">NOTES\</span>
+                <span class="folder-desc">session notes</span>
+              </div>
+              <p class="folder-preview">SESSION-2.TXT: power flickered again.</p>
+            </a>
+          </li>
+          <li>
+            <a href="/archive/" class="directory-row">
+              <div class="directory-row-head">
+                <span class="folder-name">ARCHIVE\</span>
+                <span class="folder-desc">previous revisions</span>
+              </div>
+              <p class="folder-preview">REV-002.BAK: chapter 3 outline, crossed out.</p>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <section class="unsaved-card" aria-label="Unsaved file notice">
+        <div class="unsaved-desc">
+          <span class="unsaved-badge">CORRUPT</span>
+          <span>UNTITL~1.DOC &mdash; never saved.</span>
+        </div>
+        <a href="/docs/chapter-3/untitled-9" class="btn-try-open">Try to open it</a>
+      </section>
+    </main>
   </div>
-  <h1>DOCUMENT RECOVERY SYSTEM  v2.1c</h1>
-  <p class="subtitle">Select a file to open, or navigate to a directory.</p>
-  <nav aria-label="Working directory">
-    <ul>
-      <li><a href="/docs/">DOCS\          — project documentation</a></li>
-      <li><a href="/notes/">NOTES\        — session notes</a></li>
-      <li><a href="/archive/">ARCHIVE\    — previous revisions</a></li>
-    </ul>
-  </nav>
-  <p class="footer">insert-disk · haX.baby 404 Hackathon entry · <a href="/" style="color:var(--dim)">[ HOME ]</a></p>
 </body>
 </html>
