@@ -1,15 +1,15 @@
 /**
- * insert-disk: 404 Recovery Engine & Puzzle Logic
+ * insert-disk: 404 Recovery Engine & Gamified Puzzle Logic
  * haX.baby 404 Hackathon
  *
- * TIER A:
- * - Progress meter: RECOVERY 66%  ▓▓▓▓░░  ATTEMPTS n
- * - Variant = hash(path) % 3 (V0: ARCHIVE, V1: NOTES, V2: DOCS)
- * - Safe sanitization of path-derived text (decodeURIComponent, control chars stripped, max 60 chars)
- * - Puzzle resolution with polite live region announcements
- * - Esc resets puzzle and focuses first puzzle button
- * - Open working directory [H] visible without scrolling
- * - Eject diskette [E] modal kept for operator notes
+ * Full Retro Terminal Package:
+ * - Status bar drive LED indicator (IDLE / BUSY / REPAIRED)
+ * - 16-Sector Map Track visualizer (Sectors 08-09 repair animation)
+ * - Left-to-right glyph deciphering animation (respects prefers-reduced-motion)
+ * - Deterministic variant = hash(path) % 3
+ * - Safe sanitization of path-derived text
+ * - Polite live region announcements (once, never per-character)
+ * - Esc key reset with focus return
  */
 
 (function () {
@@ -57,15 +57,22 @@
   // State
   let attempts = 0;
   let isSolved = false;
+  let isDeciphering = false;
   let currentVariant = null;
   let sanitizedPath = '/';
+  let decipherTimer = null;
 
   // DOM Elements
   const plainPathDisplay = document.getElementById('plain-path-display');
   const meterDesktop = document.getElementById('meter-desktop');
   const meterMobile = document.getElementById('meter-mobile');
+  const ledIndicator = document.getElementById('led-indicator');
+  const ledStatusText = document.getElementById('led-status-text');
   const frag2Text = document.getElementById('frag-2-text');
   const frag3Placeholder = document.getElementById('frag-3-placeholder');
+  const sec08 = document.getElementById('sec-08');
+  const sec09 = document.getElementById('sec-09');
+  const sectorSummary = document.getElementById('sector-status-summary');
   const puzzleFeedback = document.getElementById('puzzle-feedback');
   const restoredActionWrap = document.getElementById('restored-action-wrap');
   const btnRestoredPrimary = document.getElementById('btn-restored-primary');
@@ -83,8 +90,7 @@
   const chapter3RestoredSection = document.getElementById('chapter-3-restored-section');
 
   /**
-   * Safe path sanitization:
-   * decodeURIComponent in try/catch, strip control chars, truncate to 60 chars, write with textContent
+   * Safe path sanitization
    */
   function sanitizePath(raw) {
     if (window.InsertDiskGame && window.InsertDiskGame.sanitizePathText) {
@@ -118,7 +124,7 @@
   }
 
   /**
-   * Announce message once via polite live region (never per-character)
+   * Announce message once via polite live region
    */
   function announce(msg) {
     if (!liveRegion) return;
@@ -126,6 +132,23 @@
     setTimeout(function () {
       liveRegion.textContent = msg;
     }, 40);
+  }
+
+  /**
+   * Set Drive LED state (idle / busy / repaired)
+   */
+  function setDriveLed(state) {
+    if (!ledIndicator || !ledStatusText) return;
+    if (state === 'busy') {
+      ledIndicator.className = 'led-indicator is-busy';
+      ledStatusText.textContent = 'READ';
+    } else if (state === 'repaired') {
+      ledIndicator.className = 'led-indicator is-repaired';
+      ledStatusText.textContent = 'SYNC';
+    } else {
+      ledIndicator.className = 'led-indicator';
+      ledStatusText.textContent = 'IDLE';
+    }
   }
 
   /**
@@ -169,15 +192,21 @@
    * Handle user guess
    */
   function handleGuess(targetFolder) {
-    if (isSolved) return;
+    if (isSolved || isDeciphering) return;
+
+    setDriveLed('busy');
 
     if (targetFolder === currentVariant.answer) {
       // Correct!
-      solvePuzzle();
+      triggerSolveAnimation();
     } else {
       // Wrong: ATTEMPTS +1, retry allowed, no penalty
       attempts += 1;
       updateMeter();
+
+      setTimeout(function () {
+        setDriveLed('idle');
+      }, 300);
 
       const errMsg = MISMATCH_MESSAGES[targetFolder] || 'CHECKSUM MISMATCH. Try another directory.';
       if (puzzleFeedback) {
@@ -189,16 +218,77 @@
   }
 
   /**
-   * Solve puzzle (Correct answer or "Show me")
+   * Trigger Glyph Deciphering Animation & Sector Repair
    */
-  function solvePuzzle() {
+  function triggerSolveAnimation() {
+    isDeciphering = true;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion) {
+      finalizeSolve();
+      return;
+    }
+
+    // Scramble / Decipher animation over ~1.2 seconds
+    const targetWord = currentVariant.answer + '\\';
+    const chars = targetWord.split('');
+    const glyphs = ['░', '▒', '▓', '·', '/', '0', '1', '?', '#', '%', 'X'];
+    let step = 0;
+    const totalSteps = 24;
+
+    if (frag3Placeholder) {
+      frag3Placeholder.className = 'target-badge';
+    }
+
+    decipherTimer = setInterval(function () {
+      step++;
+      const resolvedCount = Math.floor((step / totalSteps) * chars.length);
+      let output = '';
+      for (let i = 0; i < chars.length; i++) {
+        if (i < resolvedCount) {
+          output += chars[i];
+        } else {
+          output += glyphs[Math.floor(Math.random() * glyphs.length)];
+        }
+      }
+      if (frag3Placeholder) {
+        frag3Placeholder.textContent = output;
+      }
+
+      if (step >= totalSteps) {
+        clearInterval(decipherTimer);
+        finalizeSolve();
+      }
+    }, 50);
+  }
+
+  /**
+   * Finalize solved state
+   */
+  function finalizeSolve() {
     isSolved = true;
+    isDeciphering = false;
     updateMeter();
+    setDriveLed('repaired');
 
     // Reveal word in fragment 3
     if (frag3Placeholder) {
       frag3Placeholder.className = 'target-badge';
       frag3Placeholder.textContent = currentVariant.answer + '\\';
+    }
+
+    // Repair Sector Map
+    if (sec08) {
+      sec08.className = 'sector-cell is-repaired';
+      sec08.title = 'Sector 08: REPAIRED';
+    }
+    if (sec09) {
+      sec09.className = 'sector-cell is-repaired';
+      sec09.title = 'Sector 09: REPAIRED';
+    }
+    if (sectorSummary) {
+      sectorSummary.textContent = 'ALL 16 SECTORS OK (100%)';
+      sectorSummary.style.color = 'var(--phosphor-green)';
     }
 
     // Success feedback message
@@ -237,13 +327,32 @@
    * Reset puzzle state (triggered by Esc)
    */
   function resetPuzzle() {
+    if (decipherTimer) {
+      clearInterval(decipherTimer);
+    }
     isSolved = false;
+    isDeciphering = false;
     attempts = 0;
     updateMeter();
+    setDriveLed('idle');
 
     if (frag3Placeholder) {
       frag3Placeholder.className = 'fragment-garbled';
       frag3Placeholder.textContent = '▒▒▒▒▒▒\\';
+    }
+
+    // Reset Sector Map
+    if (sec08) {
+      sec08.className = 'sector-cell is-bad';
+      sec08.title = 'Sector 08: CORRUPT';
+    }
+    if (sec09) {
+      sec09.className = 'sector-cell is-bad';
+      sec09.title = 'Sector 09: CORRUPT';
+    }
+    if (sectorSummary) {
+      sectorSummary.textContent = 'SECTORS 08-09 BAD';
+      sectorSummary.style.color = '';
     }
 
     if (puzzleFeedback) {
@@ -327,8 +436,9 @@
       frag2Text.textContent = currentVariant.clue;
     }
 
-    // 4. Update status bar meter
+    // 4. Update status bar meter & LED
     updateMeter();
+    setDriveLed('idle');
 
     // 5. Prefix search match
     const match = checkRouteMatch(sanitizedPath);
@@ -363,7 +473,7 @@
     }
     if (btnShowMe) {
       btnShowMe.addEventListener('click', function () {
-        solvePuzzle();
+        triggerSolveAnimation();
       });
     }
 

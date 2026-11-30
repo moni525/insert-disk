@@ -11,6 +11,7 @@
     document.addEventListener('DOMContentLoaded', function () {
       const btn = document.getElementById('btn-pickup-page');
       const counter = document.getElementById('pages-counter');
+      const driveLed = document.getElementById('drive-led');
       if (!window.InsertDiskGame) return;
 
       function refresh() {
@@ -34,8 +35,14 @@
         btn.addEventListener('click', function () {
           if (btn.getAttribute('aria-disabled') === 'true') return;
           const pageNum = parseInt(btn.getAttribute('data-page'), 10);
-          window.InsertDiskGame.collectPage(pageNum);
-          refresh();
+          if (window.InsertDiskGame.flashDriveLed) {
+            window.InsertDiskGame.flashDriveLed(driveLed, 450);
+          }
+          btn.textContent = 'READING SECTOR...';
+          setTimeout(function () {
+            window.InsertDiskGame.collectPage(pageNum);
+            refresh();
+          }, 250);
         });
       }
 
@@ -48,6 +55,10 @@
     <header class="status-bar" role="banner" aria-label="System status">
       <div class="status-bar-left">
         <span class="status-disk-id">A:\DOCS\</span>
+        <span class="drive-led" id="drive-led">
+          <span class="led-indicator" id="led-indicator" aria-hidden="true"></span>
+          <span id="led-status-text">IDLE</span>
+        </span>
       </div>
       <div class="status-bar-right">
         <span id="pages-counter">PAGES 0/3</span>

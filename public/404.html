@@ -12,11 +12,15 @@
 </head>
 <body>
   <main class="terminal-cabinet" role="main" aria-label="Autosave Recovery Terminal">
-    <!-- DOS Status Bar with Progress Meter -->
+    <!-- DOS Status Bar with Progress Meter and Drive LED -->
     <header class="status-bar" role="banner" aria-label="System status">
       <div class="status-bar-left">
         <span class="status-disk-id">A:\</span>
         <span class="status-title-text">NIGHT SHIFT DISK</span>
+        <span class="drive-led" id="drive-led">
+          <span class="led-indicator" id="led-indicator" aria-hidden="true"></span>
+          <span id="led-status-text">IDLE</span>
+        </span>
       </div>
       <div class="status-bar-right">
         <!-- Desktop Meter -->
@@ -101,14 +105,14 @@
           <section id="chapter-3-restored-section" class="chapter-restored-card" hidden aria-label="Restored Chapter 3">
             <h2 class="chapter-restored-title">&#x25C6; CHAPTER 3 RESTORED</h2>
             <div class="chapter-restored-body" id="chapter-3-restored-text">
-              <p>&ldquo;The transmission was not an accident; they thought the signal died in the relay, but the relay was still broadcasting.&rdquo;</p>
-              <p>&ldquo;I copied the buffer to track 404 before the UPS alarm sounded. The generator switch is locked from the outside.&rdquo;</p>
-              <p>&ldquo;Whoever finds this disk on the morning shift: do not format track 404. The rest of the novel is in the static.&rdquo;</p>
+              <p class="line-reveal">&ldquo;The transmission was not an accident; they thought the signal died in the relay, but the relay was still broadcasting.&rdquo;</p>
+              <p class="line-reveal">&ldquo;I copied the buffer to track 404 before the UPS alarm sounded. The generator switch is locked from the outside.&rdquo;</p>
+              <p class="line-reveal">&ldquo;Whoever finds this disk on the morning shift: do not format track 404. The rest of the novel is in the static.&rdquo;</p>
             </div>
           </section>
         </div>
 
-        <!-- Column 2: Story Panel & Fragment 3 Puzzle -->
+        <!-- Column 2: Story Panel, Sector Map, & Fragment 3 Puzzle -->
         <div class="column-right">
           <section class="puzzle-panel" aria-label="Autosave Puzzle">
             <h2 class="puzzle-story-title">NIGHT SHIFT LOG &mdash; 29 NOV 1988</h2>
@@ -131,9 +135,35 @@
               <p id="frag-3-text">If you are looking for chapter 3, it is in <span id="frag-3-placeholder" class="fragment-garbled">▒▒▒▒▒▒\</span> . I hid it there.</p>
             </div>
 
+            <!-- Interactive 16-Sector Map Visualizer -->
+            <div class="sector-map-panel" id="sector-map-panel" aria-label="Track 404 Sector Map">
+              <div class="sector-map-header">
+                <span>TRACK 404 SECTOR MAP</span>
+                <span id="sector-status-summary" style="font-size: 14px;">SECTORS 08-09 BAD</span>
+              </div>
+              <div class="sector-grid" id="sector-grid" role="group" aria-label="Sector status grid">
+                <span class="sector-cell is-ok" title="Sector 00: OK">S00</span>
+                <span class="sector-cell is-ok" title="Sector 01: OK">S01</span>
+                <span class="sector-cell is-ok" title="Sector 02: OK">S02</span>
+                <span class="sector-cell is-ok" title="Sector 03: OK">S03</span>
+                <span class="sector-cell is-ok" title="Sector 04: OK">S04</span>
+                <span class="sector-cell is-ok" title="Sector 05: OK">S05</span>
+                <span class="sector-cell is-ok" title="Sector 06: OK">S06</span>
+                <span class="sector-cell is-ok" title="Sector 07: OK">S07</span>
+                <span class="sector-cell is-bad" id="sec-08" title="Sector 08: CORRUPT">S08</span>
+                <span class="sector-cell is-bad" id="sec-09" title="Sector 09: CORRUPT">S09</span>
+                <span class="sector-cell is-ok" title="Sector 10: OK">S10</span>
+                <span class="sector-cell is-ok" title="Sector 11: OK">S11</span>
+                <span class="sector-cell is-ok" title="Sector 12: OK">S12</span>
+                <span class="sector-cell is-ok" title="Sector 13: OK">S13</span>
+                <span class="sector-cell is-ok" title="Sector 14: OK">S14</span>
+                <span class="sector-cell is-ok" title="Sector 15: OK">S15</span>
+              </div>
+            </div>
+
             <!-- Puzzle Interactive Guess Controls -->
             <div class="puzzle-controls" id="puzzle-controls" aria-label="Resolve Fragment 3">
-              <p style="font-size: 14px; color: var(--amber-primary); font-weight: 500;">
+              <p style="font-size: 14px; color: var(--amber-primary); font-weight: 500; margin-top: 10px;">
                 Select destination directory to restore sector checksum:
               </p>
               <div class="puzzle-buttons-group">

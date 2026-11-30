@@ -1,5 +1,5 @@
 /**
- * /js/game.js — Shared game layer state for insert-disk
+ * /js/game.js — Shared game layer state & Retro Terminal driver for insert-disk
  * haX.baby 404 Hackathon
  *
  * Story: Night-shift writer, 29 November 1988, power cut at 17:17 IST.
@@ -140,6 +140,22 @@
     return Math.abs(hash) % 3;
   }
 
+  /**
+   * Drive LED flash helper
+   */
+  function flashDriveLed(ledEl, durationMs) {
+    if (!ledEl) return;
+    const indicator = ledEl.querySelector('.led-indicator');
+    const label = ledEl.querySelector('#led-status-text') || ledEl.querySelector('span:last-child');
+    if (indicator) indicator.className = 'led-indicator is-busy';
+    if (label) label.textContent = 'READ';
+
+    setTimeout(function () {
+      if (indicator) indicator.className = 'led-indicator';
+      if (label) label.textContent = 'IDLE';
+    }, durationMs || 350);
+  }
+
   // Story fragments for the 3 torn pages
   const CHAPTER_3_LINES = [
     "\"The transmission was not an accident; they thought the signal died in the relay, but the relay was still broadcasting.\"",
@@ -156,6 +172,7 @@
     resetDisk: resetDisk,
     sanitizePathText: sanitizePathText,
     hashPathVariant: hashPathVariant,
+    flashDriveLed: flashDriveLed,
     CHAPTER_3_LINES: CHAPTER_3_LINES
   };
 })();
