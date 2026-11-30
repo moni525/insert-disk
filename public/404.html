@@ -12,7 +12,7 @@
 </head>
 <body>
   <main class="terminal-cabinet" role="main" aria-label="Autosave Recovery Terminal">
-    <!-- DOS Status Bar with Progress Meter and Drive LED -->
+    <!-- DOS Status Bar with Progress Meter, Drive LED, and Flip Disk Button -->
     <header class="status-bar" role="banner" aria-label="System status">
       <div class="status-bar-left">
         <span class="status-disk-id">A:\</span>
@@ -21,6 +21,9 @@
           <span class="led-indicator" id="led-indicator" aria-hidden="true"></span>
           <span id="led-status-text">IDLE</span>
         </span>
+        <button type="button" class="btn-flip-disk" id="btn-flip-disk" aria-keyshortcuts="f">
+          Flip to Side B [F]
+        </button>
       </div>
       <div class="status-bar-right">
         <!-- Desktop Meter -->
@@ -31,194 +34,241 @@
     </header>
 
     <div class="terminal-screen" id="main-content">
-      <!-- 404 Layout Container: Single-column on mobile, Two-column on desktop -->
-      <div class="layout-404-container">
-        
-        <!-- Column 1: Diagnostic Header, Plain Line, Home Link, & Folder Links -->
-        <div class="column-left">
-          <section class="terminal-header">
-            <!-- Retro Pixel Gaming Banner -->
-            <div class="pixel-banner">
-              <span class="pixel-sparkle" aria-hidden="true"></span>
-              <h1 class="pixel-banner-text">AUTOSAVE RECOVERY</h1>
-              <span class="pixel-sparkle" aria-hidden="true"></span>
-            </div>
-            
-            <!-- Plain error notice (A3) -->
-            <p class="plain-error-line" id="plain-error-line">
-              No such file: <strong id="plain-path-display">/unknown</strong>. The link may be mistyped, or the page may have moved.
-            </p>
-            <noscript>
-              <p class="plain-error-line">
-                No such file. The link may be mistyped, or the page may have moved.
+      <!-- SIDE A VIEW: Normal 404 Recovery & Puzzle -->
+      <div id="side-a-view">
+        <div class="layout-404-container">
+          
+          <!-- Column 1: Diagnostic Header, Plain Line, Home Link, & Folder Links -->
+          <div class="column-left">
+            <section class="terminal-header">
+              <!-- Retro Pixel Gaming Banner -->
+              <div class="pixel-banner">
+                <span class="pixel-sparkle" aria-hidden="true"></span>
+                <h1 class="pixel-banner-text">AUTOSAVE RECOVERY</h1>
+                <span class="pixel-sparkle" aria-hidden="true"></span>
+              </div>
+              
+              <!-- Plain error notice (A3) -->
+              <p class="plain-error-line" id="plain-error-line">
+                No such file: <strong id="plain-path-display">/unknown</strong>. The link may be mistyped, or the page may have moved.
               </p>
-            </noscript>
+              <noscript>
+                <p class="plain-error-line">
+                  No such file. The link may be mistyped, or the page may have moved.
+                </p>
+              </noscript>
 
-            <!-- Prominent Working Directory Link (Visible without scrolling at 360x640) -->
-            <div style="margin-top: 12px; margin-bottom: 12px;">
-              <a href="/" class="btn-workdir-prominent" id="link-home" aria-keyshortcuts="h">
-                &larr; Open working directory [H]
-              </a>
-            </div>
-
-            <!-- Route Match Diagnostic -->
-            <p class="match-indicator" id="match-indicator-wrap">
-              Route search: <span id="match-status" class="match-none">no close match found</span>
-            </p>
-          </section>
-
-          <!-- Recovered Companion Folder Links Section -->
-          <section class="folder-links-section" aria-label="Working directory folders" style="margin-top: 16px;">
-            <h2 class="folder-links-heading">FILES RECOVERED (2 of 3)</h2>
-            <nav aria-label="Folder paths">
-              <ul class="directory-list" id="recovered-folders-list">
-                <li>
-                  <a href="/docs/" class="directory-row" id="link-folder-docs">
-                    <div class="directory-row-head">
-                      <span class="folder-name">DOCS\</span>
-                      <span class="folder-desc">project documentation</span>
-                    </div>
-                    <p class="folder-preview">README.TXT: if this disk is damaged, press H.</p>
-                  </a>
-                </li>
-                <li>
-                  <a href="/notes/" class="directory-row" id="link-folder-notes">
-                    <div class="directory-row-head">
-                      <span class="folder-name">NOTES\</span>
-                      <span class="folder-desc">session notes</span>
-                    </div>
-                    <p class="folder-preview">SESSION-2.TXT: power flickered again.</p>
-                  </a>
-                </li>
-                <li>
-                  <a href="/archive/" class="directory-row" id="link-folder-archive">
-                    <div class="directory-row-head">
-                      <span class="folder-name">ARCHIVE\</span>
-                      <span class="folder-desc">previous revisions</span>
-                    </div>
-                    <p class="folder-preview">REV-002.BAK: chapter 3 outline, crossed out.</p>
-                  </a>
-                </li>
-              </ul>
-            </nav>
-          </section>
-
-          <!-- Chapter 3 Restored Banner (Tier B: populated if 3/3 torn pages collected) -->
-          <section id="chapter-3-restored-section" class="chapter-restored-card" hidden aria-label="Restored Chapter 3">
-            <div class="pixel-banner" style="margin-bottom: 8px;">
-              <span class="pixel-sparkle" aria-hidden="true"></span>
-              <h2 class="pixel-banner-text" style="font-size: 1.8rem; color: var(--phosphor-green);">&#x25C6; CHAPTER 3 RESTORED! &#x25C6;</h2>
-              <span class="pixel-sparkle" aria-hidden="true"></span>
-            </div>
-            <div class="chapter-restored-body" id="chapter-3-restored-text">
-              <p class="line-reveal">&ldquo;The transmission was not an accident; they thought the signal died in the relay, but the relay was still broadcasting.&rdquo;</p>
-              <p class="line-reveal">&ldquo;I copied the buffer to track 404 before the UPS alarm sounded. The generator switch is locked from the outside.&rdquo;</p>
-              <p class="line-reveal">&ldquo;Whoever finds this disk on the morning shift: do not format track 404. The rest of the novel is in the static.&rdquo;</p>
-            </div>
-          </section>
-        </div>
-
-        <!-- Column 2: Story Panel, Sector Map, & Fragment 3 Puzzle -->
-        <div class="column-right">
-          <section class="puzzle-panel" aria-label="Autosave Puzzle">
-            <h2 class="puzzle-story-title">NIGHT SHIFT LOG &mdash; 29 NOV 1988</h2>
-            
-            <!-- Fragment 1 (Always readable) -->
-            <div class="puzzle-frag" id="puzzle-frag-1">
-              <strong>FRAGMENT 1:</strong>
-              <p id="frag-1-text">29 NOV 1988. The power flickered twice before lunch. Saving every five minutes now.</p>
-            </div>
-
-            <!-- Fragment 2 (Clue variant) -->
-            <div class="puzzle-frag" id="puzzle-frag-2">
-              <strong>FRAGMENT 2:</strong>
-              <p id="frag-2-text">Chapter 3 is the one real document, so it lives with the documentation.</p>
-            </div>
-
-            <!-- Fragment 3 (Corrupted) -->
-            <div class="puzzle-frag-corrupt" id="puzzle-frag-3">
-              <strong>FRAGMENT 3 (UNREADABLE):</strong>
-              <p id="frag-3-text">If you are looking for chapter 3, it is in <span id="frag-3-placeholder" class="fragment-garbled">▒▒▒▒▒▒\</span> . I hid it there.</p>
-            </div>
-
-            <!-- Interactive 16-Sector Map Visualizer -->
-            <div class="sector-map-panel" id="sector-map-panel" aria-label="Track 404 Sector Map">
-              <div class="sector-map-header">
-                <span>TRACK 404 SECTOR MAP</span>
-                <span id="sector-status-summary" style="font-size: 14px;">SECTORS 08-09 BAD</span>
+              <!-- Prominent Working Directory Link (Visible without scrolling at 360x640) -->
+              <div style="margin-top: 12px; margin-bottom: 12px;">
+                <a href="/" class="btn-workdir-prominent" id="link-home" aria-keyshortcuts="h">
+                  &larr; Open working directory [H]
+                </a>
               </div>
-              <div class="sector-grid" id="sector-grid" role="group" aria-label="Sector status grid">
-                <span class="sector-cell is-ok" title="Sector 00: OK">S00</span>
-                <span class="sector-cell is-ok" title="Sector 01: OK">S01</span>
-                <span class="sector-cell is-ok" title="Sector 02: OK">S02</span>
-                <span class="sector-cell is-ok" title="Sector 03: OK">S03</span>
-                <span class="sector-cell is-ok" title="Sector 04: OK">S04</span>
-                <span class="sector-cell is-ok" title="Sector 05: OK">S05</span>
-                <span class="sector-cell is-ok" title="Sector 06: OK">S06</span>
-                <span class="sector-cell is-ok" title="Sector 07: OK">S07</span>
-                <span class="sector-cell is-bad" id="sec-08" title="Sector 08: CORRUPT">S08</span>
-                <span class="sector-cell is-bad" id="sec-09" title="Sector 09: CORRUPT">S09</span>
-                <span class="sector-cell is-ok" title="Sector 10: OK">S10</span>
-                <span class="sector-cell is-ok" title="Sector 11: OK">S11</span>
-                <span class="sector-cell is-ok" title="Sector 12: OK">S12</span>
-                <span class="sector-cell is-ok" title="Sector 13: OK">S13</span>
-                <span class="sector-cell is-ok" title="Sector 14: OK">S14</span>
-                <span class="sector-cell is-ok" title="Sector 15: OK">S15</span>
-              </div>
-            </div>
 
-            <!-- Puzzle Interactive Guess Controls -->
-            <div class="puzzle-controls" id="puzzle-controls" aria-label="Resolve Fragment 3">
-              <p style="font-size: 14px; color: var(--amber-primary); font-weight: 500; margin-top: 10px;">
-                Select destination directory to restore sector checksum:
+              <!-- Route Match Diagnostic -->
+              <p class="match-indicator" id="match-indicator-wrap">
+                Route search: <span id="match-status" class="match-none">no close match found</span>
               </p>
-              <div class="puzzle-buttons-group">
-                <button type="button" class="btn-puzzle-opt" id="btn-guess-docs" data-target="DOCS">
-                  DOCS\
-                </button>
-                <button type="button" class="btn-puzzle-opt" id="btn-guess-notes" data-target="NOTES">
-                  NOTES\
-                </button>
-                <button type="button" class="btn-puzzle-opt" id="btn-guess-archive" data-target="ARCHIVE">
-                  ARCHIVE\
-                </button>
-                <button type="button" class="btn-puzzle-showme" id="btn-puzzle-showme">
-                  Show me
+            </section>
+
+            <!-- Recovered Companion Folder Links Section -->
+            <section class="folder-links-section" aria-label="Working directory folders" style="margin-top: 16px;">
+              <h2 class="folder-links-heading">FILES RECOVERED (2 of 3)</h2>
+              <nav aria-label="Folder paths">
+                <ul class="directory-list" id="recovered-folders-list">
+                  <li>
+                    <a href="/docs/" class="directory-row" id="link-folder-docs">
+                      <div class="directory-row-head">
+                        <span class="folder-name">DOCS\</span>
+                        <span class="folder-desc">project documentation</span>
+                      </div>
+                      <p class="folder-preview">README.TXT: if this disk is damaged, press H.</p>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/notes/" class="directory-row" id="link-folder-notes">
+                      <div class="directory-row-head">
+                        <span class="folder-name">NOTES\</span>
+                        <span class="folder-desc">session notes</span>
+                      </div>
+                      <p class="folder-preview">SESSION-2.TXT: power flickered again.</p>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/archive/" class="directory-row" id="link-folder-archive">
+                      <div class="directory-row-head">
+                        <span class="folder-name">ARCHIVE\</span>
+                        <span class="folder-desc">previous revisions</span>
+                      </div>
+                      <p class="folder-preview">REV-002.BAK: chapter 3 outline, crossed out.</p>
+                    </a>
+                  </li>
+                </ul>
+              </nav>
+            </section>
+
+            <!-- Chapter 3 Restored Banner (Tier B) -->
+            <section id="chapter-3-restored-section" class="chapter-restored-card" hidden aria-label="Restored Chapter 3">
+              <div class="pixel-banner" style="margin-bottom: 8px;">
+                <span class="pixel-sparkle" aria-hidden="true"></span>
+                <h2 class="pixel-banner-text" style="font-size: 1.8rem; color: var(--phosphor-green);">&#x25C6; CHAPTER 3 RESTORED! &#x25C6;</h2>
+                <span class="pixel-sparkle" aria-hidden="true"></span>
+              </div>
+              <div class="chapter-restored-body" id="chapter-3-restored-text">
+                <p class="line-reveal">&ldquo;The transmission was not an accident; they thought the signal died in the relay, but the relay was still broadcasting.&rdquo;</p>
+                <p class="line-reveal">&ldquo;I copied the buffer to track 404 before the UPS alarm sounded. The generator switch is locked from the outside.&rdquo;</p>
+                <p class="line-reveal">&ldquo;Whoever finds this disk on the morning shift: do not format track 404. The rest of the novel is in the static.&rdquo;</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- Column 2: Story Panel, Sector Map, & Fragment 3 Puzzle -->
+          <div class="column-right">
+            <section class="puzzle-panel" aria-label="Autosave Puzzle">
+              <h2 class="puzzle-story-title">NIGHT SHIFT LOG &mdash; 29 NOV 1988</h2>
+              
+              <!-- Fragment 1 (Always readable) -->
+              <div class="puzzle-frag" id="puzzle-frag-1">
+                <strong>FRAGMENT 1:</strong>
+                <p id="frag-1-text">29 NOV 1988. The power flickered twice before lunch. Saving every five minutes now.</p>
+              </div>
+
+              <!-- Fragment 2 (Clue variant) -->
+              <div class="puzzle-frag" id="puzzle-frag-2">
+                <strong>FRAGMENT 2:</strong>
+                <p id="frag-2-text">Chapter 3 is the one real document, so it lives with the documentation.</p>
+              </div>
+
+              <!-- Fragment 3 (Corrupted) -->
+              <div class="puzzle-frag-corrupt" id="puzzle-frag-3">
+                <strong>FRAGMENT 3 (UNREADABLE):</strong>
+                <p id="frag-3-text">If you are looking for chapter 3, it is in <span id="frag-3-placeholder" class="fragment-garbled">▒▒▒▒▒▒\</span> . I hid it there.</p>
+              </div>
+
+              <!-- Interactive 16-Sector Map Visualizer -->
+              <div class="sector-map-panel" id="sector-map-panel" aria-label="Track 404 Sector Map">
+                <div class="sector-map-header">
+                  <span>TRACK 404 SECTOR MAP</span>
+                  <span id="sector-status-summary" style="font-size: 14px;">SECTORS 08-09 BAD</span>
+                </div>
+                <div class="sector-grid" id="sector-grid" role="group" aria-label="Sector status grid">
+                  <span class="sector-cell is-ok" title="Sector 00: OK">S00</span>
+                  <span class="sector-cell is-ok" title="Sector 01: OK">S01</span>
+                  <span class="sector-cell is-ok" title="Sector 02: OK">S02</span>
+                  <span class="sector-cell is-ok" title="Sector 03: OK">S03</span>
+                  <span class="sector-cell is-ok" title="Sector 04: OK">S04</span>
+                  <span class="sector-cell is-ok" title="Sector 05: OK">S05</span>
+                  <span class="sector-cell is-ok" title="Sector 06: OK">S06</span>
+                  <span class="sector-cell is-ok" title="Sector 07: OK">S07</span>
+                  <span class="sector-cell is-bad" id="sec-08" title="Sector 08: CORRUPT">S08</span>
+                  <span class="sector-cell is-bad" id="sec-09" title="Sector 09: CORRUPT">S09</span>
+                  <span class="sector-cell is-ok" title="Sector 10: OK">S10</span>
+                  <span class="sector-cell is-ok" title="Sector 11: OK">S11</span>
+                  <span class="sector-cell is-ok" title="Sector 12: OK">S12</span>
+                  <span class="sector-cell is-ok" title="Sector 13: OK">S13</span>
+                  <span class="sector-cell is-ok" title="Sector 14: OK">S14</span>
+                  <span class="sector-cell is-ok" title="Sector 15: OK">S15</span>
+                </div>
+              </div>
+
+              <!-- Puzzle Interactive Guess Controls -->
+              <div class="puzzle-controls" id="puzzle-controls" aria-label="Resolve Fragment 3">
+                <p style="font-size: 14px; color: var(--amber-primary); font-weight: 500; margin-top: 10px;">
+                  Select destination directory to restore sector checksum:
+                </p>
+                <div class="puzzle-buttons-group">
+                  <button type="button" class="btn-puzzle-opt" id="btn-guess-docs" data-target="DOCS">
+                    DOCS\
+                  </button>
+                  <button type="button" class="btn-puzzle-opt" id="btn-guess-notes" data-target="NOTES">
+                    NOTES\
+                  </button>
+                  <button type="button" class="btn-puzzle-opt" id="btn-guess-archive" data-target="ARCHIVE">
+                    ARCHIVE\
+                  </button>
+                  <button type="button" class="btn-puzzle-showme" id="btn-puzzle-showme">
+                    Show me
+                  </button>
+                </div>
+              </div>
+
+              <!-- Feedback Area -->
+              <div class="puzzle-feedback" id="puzzle-feedback" role="region" aria-label="Puzzle feedback">
+                <!-- Dynamically populated or empty -->
+              </div>
+
+              <!-- Primary Action link on restore -->
+              <div id="restored-action-wrap" hidden>
+                <a href="#" class="btn-primary-restored" id="btn-restored-primary">
+                  Open Restored Folder &rarr;
+                </a>
+              </div>
+
+              <!-- Operator Eject Option -->
+              <div style="margin-top: 8px;">
+                <button type="button" id="btn-eject" class="btn-eject" aria-keyshortcuts="e" aria-expanded="false" aria-controls="disk-modal">
+                  Eject Diskette [E]
                 </button>
               </div>
-            </div>
+            </section>
+          </div>
 
-            <!-- Feedback Area (Reserved min-height to prevent layout shift) -->
-            <div class="puzzle-feedback" id="puzzle-feedback" role="region" aria-label="Puzzle feedback">
-              <!-- Dynamically populated or empty -->
-            </div>
-
-            <!-- Primary Action link on restore (shown when solved) -->
-            <div id="restored-action-wrap" hidden>
-              <a href="#" class="btn-primary-restored" id="btn-restored-primary">
-                Open Restored Folder &rarr;
-              </a>
-            </div>
-
-            <!-- Operator Eject Option -->
-            <div style="margin-top: 8px;">
-              <button type="button" id="btn-eject" class="btn-eject" aria-keyshortcuts="e" aria-expanded="false" aria-controls="disk-modal">
-                Eject Diskette [E]
-              </button>
-            </div>
-          </section>
         </div>
-
       </div>
 
-      <!-- Polite screen reader live region for feedback (Announce once, never per-character) -->
+      <!-- SIDE B VIEW: Uncanny Unredacted Whispers (Phosphor Green) -->
+      <div id="side-b-view" hidden class="side-b-container">
+        <div class="pixel-banner">
+          <span class="pixel-sparkle" aria-hidden="true"></span>
+          <h2 class="pixel-banner-text" style="color: #9dff7a;">SIDE B // UNREDACTED LOGS</h2>
+          <span class="pixel-sparkle" aria-hidden="true"></span>
+        </div>
+
+        <div class="unredacted-notice">
+          <strong>&#x25C6; CLASSIFIED MAGNETIC READOUT &mdash; DRIVE HEAD 1 ACTIVATED:</strong><br>
+          You flipped the physical 5.25&quot; diskette. These tracks bypass the operating system's file allocation table.
+        </div>
+
+        <div class="whisper-card">
+          <span class="whisper-sender">OPERATOR 04 // 29-NOV-1988 17:16 IST</span>
+          <p class="whisper-body">
+            &ldquo;The main circuit breaker wasn't tripped by a voltage surge. The emergency lever was thrown manually from the corridor outside the relay room.&rdquo;
+          </p>
+        </div>
+
+        <div class="whisper-card">
+          <span class="whisper-sender">OPERATOR 04 // 29-NOV-1988 17:17 IST</span>
+          <p class="whisper-body">
+            &ldquo;Track 404 was deliberately mapped as BAD by the supervisor before they left. They didn't want the transmission to print on the morning dot-matrix run.&rdquo;
+          </p>
+        </div>
+
+        <div class="whisper-card">
+          <span class="whisper-sender">OPERATOR 04 // 29-NOV-1988 17:19 IST (BUFFER CACHE)</span>
+          <p class="whisper-body">
+            &ldquo;If you hear the drive head seek twice on boot: that is not stepper calibration. The carrier signal never left the building.&rdquo;
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px;">
+          <button type="button" class="btn-flip-disk" onclick="window.InsertDiskGame.toggleDiskSide()" style="flex: 1; min-height: 48px;">
+            &larr; Flip Back to Side A [F]
+          </button>
+          <a href="/" class="btn-workdir-prominent" style="flex: 1; min-height: 48px; border-color: #9dff7a; color: #9dff7a;">
+            Open working directory [H] &rarr;
+          </a>
+        </div>
+      </div>
+
+      <!-- Polite screen reader live region -->
       <div id="status-live" class="sr-only" aria-live="polite" role="status"></div>
 
       <!-- Keyboard Command Legend -->
       <footer class="key-legend" aria-label="Keyboard shortcuts" style="margin-top: 16px;">
         <span><kbd>H</kbd> Home</span>
         <span><kbd>E</kbd> Eject</span>
-        <span><kbd>Esc</kbd> Reset puzzle</span>
+        <span><kbd>F</kbd> Flip Side</span>
+        <span><kbd>Esc</kbd> Reset</span>
       </footer>
     </div>
   </main>
@@ -275,6 +325,9 @@
         </div>
       </div>
       <div class="disk-actions">
+        <button type="button" id="btn-flip-modal" class="btn-flip-disk" style="margin: 0; min-height: 48px;">
+          Flip Diskette to Side B [F]
+        </button>
         <button type="button" id="btn-insert-disk" class="btn-insert-disk">
           &larr; Re-insert Diskette [Enter / Esc]
         </button>

@@ -4,7 +4,8 @@
  *
  * Story: Night-shift writer, 29 November 1988, power cut at 17:17 IST.
  * Goal: Recover Chapter 3 by collecting 3 torn pages or solving fragment 3.
- * State: { pages: [], solved: false } in localStorage "insertdisk-v1"
+ * Secret: "Flip to Side B" reveals unredacted confidential night-shift whispers.
+ * State: { pages: [], solved: false, side: 'A' } in localStorage "insertdisk-v1"
  */
 
 (function () {
@@ -15,7 +16,8 @@
   // In-memory fallback if localStorage is disabled or throws
   let memoryState = {
     pages: [],
-    solved: false
+    solved: false,
+    side: 'A'
   };
 
   /**
@@ -35,6 +37,9 @@
           if (typeof parsed.solved === 'boolean') {
             memoryState.solved = parsed.solved;
           }
+          if (parsed.side === 'B' || parsed.side === 'A') {
+            memoryState.side = parsed.side;
+          }
         }
       }
     } catch (e) {
@@ -42,7 +47,8 @@
     }
     return {
       pages: memoryState.pages.slice(),
-      solved: Boolean(memoryState.solved || memoryState.pages.length >= 3)
+      solved: Boolean(memoryState.solved || memoryState.pages.length >= 3),
+      side: memoryState.side || 'A'
     };
   }
 
@@ -54,6 +60,7 @@
       return a - b;
     });
     memoryState.solved = Boolean(state.solved || memoryState.pages.length >= 3);
+    memoryState.side = state.side === 'B' ? 'B' : 'A';
 
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
@@ -65,7 +72,8 @@
 
     return {
       pages: memoryState.pages.slice(),
-      solved: memoryState.solved
+      solved: memoryState.solved,
+      side: memoryState.side
     };
   }
 
@@ -84,7 +92,7 @@
   }
 
   /**
-   * Mark game as solved (e.g. from 404 puzzle completion)
+   * Mark game as solved
    */
   function markSolved() {
     const current = loadState();
@@ -98,7 +106,8 @@
   function resetDisk() {
     memoryState = {
       pages: [],
-      solved: false
+      solved: false,
+      side: 'A'
     };
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
@@ -107,13 +116,43 @@
     } catch (e) {}
     return {
       pages: [],
-      solved: false
+      solved: false,
+      side: 'A'
     };
   }
 
   /**
+   * Toggle Diskette Side A / Side B with 3D animation
+   */
+  function toggleDiskSide(callback) {
+    const body = document.body;
+    const cabinet = document.querySelector('.terminal-cabinet');
+    const isSideB = body.classList.contains('is-side-b');
+    const nextSide = isSideB ? 'A' : 'B';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const current = loadState();
+    current.side = nextSide;
+    saveState(current);
+
+    if (reducedMotion || !cabinet) {
+      body.classList.toggle('is-side-b', nextSide === 'B');
+      if (callback) callback(nextSide);
+      return nextSide;
+    }
+
+    cabinet.classList.add('is-flipping');
+    setTimeout(function () {
+      body.classList.toggle('is-side-b', nextSide === 'B');
+      cabinet.classList.remove('is-flipping');
+      if (callback) callback(nextSide);
+    }, 200);
+
+    return nextSide;
+  }
+
+  /**
    * Safely sanitize path-derived text
-   * decodeURIComponent in try/catch, strip control chars, truncate to 60 chars
    */
   function sanitizePathText(raw) {
     let decoded = '';
@@ -122,7 +161,6 @@
     } catch (e) {
       decoded = String(raw || '');
     }
-    // Strip control characters (ASCII 0x00-0x1F and 0x7F-0x9F)
     const clean = decoded.replace(/[\x00-\x1F\x7F-\x9F]/g, '').trim();
     return clean.slice(0, 60) || '/';
   }
@@ -170,6 +208,7 @@
     collectPage: collectPage,
     markSolved: markSolved,
     resetDisk: resetDisk,
+    toggleDiskSide: toggleDiskSide,
     sanitizePathText: sanitizePathText,
     hashPathVariant: hashPathVariant,
     flashDriveLed: flashDriveLed,

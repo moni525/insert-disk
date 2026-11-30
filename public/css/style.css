@@ -1676,3 +1676,154 @@ body {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   FLIP TO SIDE B: UNREDACTED PHOSPHOR GREEN THEME & UNCANNY WHISPERS
+   ========================================================================== */
+
+/* Flip button in status bar & floppy modal */
+.btn-flip-disk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  background-color: rgba(0, 0, 0, 0.7);
+  color: #ffcf7b;
+  border: 2px solid #ffcf7b;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn-flip-disk:hover {
+  background-color: #ffcf7b;
+  color: #1a1a16;
+}
+
+.btn-flip-disk:focus-visible {
+  outline: 2px solid #9dff7a;
+  outline-offset: 2px;
+}
+
+/* Side B Theme Override on Body & Cabinet */
+body.is-side-b {
+  --bg: #0b140c;
+  --amber-primary: #9dff7a;
+  --amber-secondary: #74cc58;
+  --phosphor-green: #52ff26;
+  --border-dim: #325927;
+  background-color: #0b140c !important;
+  color: #9dff7a !important;
+}
+
+body.is-side-b .terminal-cabinet {
+  border-color: #325927 !important;
+  box-shadow:
+    0 0 0 4px #0b140c,
+    0 0 0 8px #9dff7a,
+    0 0 0 12px #325927,
+    0 16px 48px rgba(10, 40, 15, 0.95) !important;
+}
+
+body.is-side-b .status-bar {
+  background-color: #9dff7a !important;
+  color: #0b140c !important;
+}
+
+body.is-side-b .pixel-banner {
+  background-color: #0d1a0e !important;
+  box-shadow:
+    0 -4px 0 0 #9dff7a,
+    0 4px 0 0 #9dff7a,
+    -4px 0 0 0 #9dff7a,
+    4px 0 0 0 #9dff7a,
+    0 0 24px rgba(157, 255, 122, 0.45) !important;
+}
+
+body.is-side-b .pixel-banner-text {
+  color: #9dff7a !important;
+  text-shadow:
+    3px 3px 0 #1b4a16,
+    0 0 10px rgba(157, 255, 122, 0.8) !important;
+}
+
+body.is-side-b .pixel-sparkle {
+  background-color: #9dff7a !important;
+  box-shadow:
+    0 -4px 0 0 #9dff7a,
+    0 4px 0 0 #9dff7a,
+    -4px 0 0 0 #9dff7a,
+    4px 0 0 0 #9dff7a !important;
+}
+
+body.is-side-b .btn-flip-disk {
+  color: #9dff7a;
+  border-color: #9dff7a;
+}
+
+body.is-side-b .btn-flip-disk:hover {
+  background-color: #9dff7a;
+  color: #0b140c;
+}
+
+/* 3D Flip transition on cabinet */
+.terminal-cabinet {
+  transition: transform 0.4s ease-in-out;
+}
+
+.terminal-cabinet.is-flipping {
+  transform: rotateY(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-cabinet {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Side B Unredacted Content Container */
+.side-b-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.unredacted-notice {
+  background-color: rgba(157, 255, 122, 0.08);
+  border: 2px dashed #9dff7a;
+  padding: 14px 16px;
+  color: #9dff7a;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.whisper-card {
+  border: 2px solid #325927;
+  background-color: rgba(11, 20, 12, 0.85);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.whisper-sender {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: #9dff7a;
+  letter-spacing: 0.05em;
+  border-bottom: 1px dashed #325927;
+  padding-bottom: 4px;
+}
+
+.whisper-body {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #74cc58;
+  font-style: italic;
+  max-width: 62ch;
+  margin: 0;
+}

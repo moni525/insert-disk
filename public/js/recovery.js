@@ -2,10 +2,11 @@
  * insert-disk: 404 Recovery Engine & Gamified Puzzle Logic
  * haX.baby 404 Hackathon
  *
- * Full Retro Terminal Package:
+ * Full Retro Terminal Package with Secret "Flip to Side B":
  * - Status bar drive LED indicator (IDLE / BUSY / REPAIRED)
  * - 16-Sector Map Track visualizer (Sectors 08-09 repair animation)
  * - Left-to-right glyph deciphering animation (respects prefers-reduced-motion)
+ * - "Flip to Side B" secret: toggles unredacted phosphor green night-shift whispers
  * - Deterministic variant = hash(path) % 3
  * - Safe sanitization of path-derived text
  * - Polite live region announcements (once, never per-character)
@@ -61,8 +62,10 @@
   let currentVariant = null;
   let sanitizedPath = '/';
   let decipherTimer = null;
+  let currentSide = 'A';
 
   // DOM Elements
+  const statusDiskId = document.querySelector('.status-disk-id');
   const plainPathDisplay = document.getElementById('plain-path-display');
   const meterDesktop = document.getElementById('meter-desktop');
   const meterMobile = document.getElementById('meter-mobile');
@@ -87,6 +90,10 @@
   const diskModal = document.getElementById('disk-modal');
   const diskBackdrop = document.getElementById('disk-backdrop');
   const btnInsertDisk = document.getElementById('btn-insert-disk');
+  const btnFlipDisk = document.getElementById('btn-flip-disk');
+  const btnFlipModal = document.getElementById('btn-flip-modal');
+  const sideAView = document.getElementById('side-a-view');
+  const sideBView = document.getElementById('side-b-view');
   const chapter3RestoredSection = document.getElementById('chapter-3-restored-section');
 
   /**
@@ -169,6 +176,46 @@
       if (meterMobile) {
         meterMobile.textContent = 'ERR 404 · RECOVERY 66%';
       }
+    }
+  }
+
+  /**
+   * Apply Side A vs Side B view state
+   */
+  function applySideState(side) {
+    currentSide = side;
+    const isB = side === 'B';
+
+    if (statusDiskId) {
+      statusDiskId.textContent = isB ? 'B:\\' : 'A:\\';
+    }
+    if (btnFlipDisk) {
+      btnFlipDisk.textContent = isB ? 'Flip to Side A [F]' : 'Flip to Side B [F]';
+    }
+    if (btnFlipModal) {
+      btnFlipModal.textContent = isB ? 'Flip Diskette to Side A' : 'Flip Diskette to Side B';
+    }
+
+    if (sideAView) sideAView.hidden = isB;
+    if (sideBView) sideBView.hidden = !isB;
+
+    if (isB) {
+      announce('Diskette flipped to Side B. Drive Head 1 calibrated. Reading unredacted night-shift whispers.');
+    } else {
+      announce('Diskette flipped to Side A. Drive Head 0 calibrated.');
+    }
+  }
+
+  /**
+   * Toggle Side A / Side B
+   */
+  function flipSide() {
+    if (window.InsertDiskGame && window.InsertDiskGame.toggleDiskSide) {
+      window.InsertDiskGame.toggleDiskSide(applySideState);
+    } else {
+      const next = currentSide === 'A' ? 'B' : 'A';
+      document.body.classList.toggle('is-side-b', next === 'B');
+      applySideState(next);
     }
   }
 
@@ -413,6 +460,10 @@
           chapter3RestoredSection.hidden = false;
         }
       }
+      if (state.side === 'B') {
+        document.body.classList.add('is-side-b');
+        applySideState('B');
+      }
     }
   }
 
@@ -452,7 +503,7 @@
       }
     }
 
-    // 6. Check Tier B restored status
+    // 6. Check Tier B restored status & side
     checkChapter3Restored();
 
     // 7. Event listeners for puzzle buttons
@@ -475,6 +526,14 @@
       btnShowMe.addEventListener('click', function () {
         triggerSolveAnimation();
       });
+    }
+
+    // Flip disk listeners
+    if (btnFlipDisk) {
+      btnFlipDisk.addEventListener('click', flipSide);
+    }
+    if (btnFlipModal) {
+      btnFlipModal.addEventListener('click', flipSide);
     }
 
     // Floppy disk modal listeners
@@ -508,6 +567,11 @@
           }
           return;
         }
+        if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          flipSide();
+          return;
+        }
         return;
       }
 
@@ -526,6 +590,12 @@
           openDiskModal();
           break;
 
+        case 'f':
+        case 'F':
+          e.preventDefault();
+          flipSide();
+          break;
+
         case 'Escape':
           e.preventDefault();
           resetPuzzle();
@@ -533,7 +603,7 @@
       }
     });
 
-    announce('Autosave recovery page loaded. No such file: ' + sanitizedPath + '. Use the Open working directory link or solve the Fragment 3 puzzle.');
+    announce('Autosave recovery page loaded. No such file: ' + sanitizedPath + '. Use the Open working directory link or press F to flip to Side B.');
   }
 
   if (document.readyState === 'loading') {

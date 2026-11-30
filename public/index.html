@@ -13,7 +13,20 @@
       const restoredCard = document.getElementById('chapter-3-restored-card');
       const resetBtn = document.getElementById('btn-reset-disk');
       const driveLed = document.getElementById('drive-led');
+      const btnFlip = document.getElementById('btn-flip-disk');
+      const statusDiskId = document.querySelector('.status-disk-id');
+      const sideAView = document.getElementById('side-a-view');
+      const sideBView = document.getElementById('side-b-view');
+
       if (!window.InsertDiskGame) return;
+
+      function applySide(side) {
+        const isB = side === 'B';
+        if (statusDiskId) statusDiskId.textContent = isB ? 'B:\\' : 'A:\\';
+        if (btnFlip) btnFlip.textContent = isB ? 'Flip to Side A [F]' : 'Flip to Side B [F]';
+        if (sideAView) sideAView.hidden = isB;
+        if (sideBView) sideBView.hidden = !isB;
+      }
 
       function refresh() {
         const state = window.InsertDiskGame.loadState();
@@ -27,6 +40,19 @@
             restoredCard.hidden = true;
           }
         }
+        if (state.side === 'B') {
+          document.body.classList.add('is-side-b');
+          applySide('B');
+        } else {
+          document.body.classList.remove('is-side-b');
+          applySide('A');
+        }
+      }
+
+      if (btnFlip) {
+        btnFlip.addEventListener('click', function () {
+          window.InsertDiskGame.toggleDiskSide(applySide);
+        });
       }
 
       if (resetBtn) {
@@ -38,6 +64,15 @@
           refresh();
         });
       }
+
+      document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (['input', 'textarea', 'select'].includes((e.target.tagName || '').toLowerCase())) return;
+        if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          window.InsertDiskGame.toggleDiskSide(applySide);
+        }
+      });
 
       refresh();
     });
@@ -53,6 +88,9 @@
           <span class="led-indicator" id="led-indicator" aria-hidden="true"></span>
           <span id="led-status-text">IDLE</span>
         </span>
+        <button type="button" class="btn-flip-disk" id="btn-flip-disk" aria-keyshortcuts="f">
+          Flip to Side B [F]
+        </button>
       </div>
       <div class="status-bar-right">
         <span id="pages-counter">PAGES 0/3</span>
@@ -60,78 +98,131 @@
     </header>
 
     <main class="terminal-screen" id="main-content">
-      <header class="terminal-header">
-        <!-- Retro Pixel Gaming Banner -->
+      <!-- SIDE A: Normal Working Directory -->
+      <div id="side-a-view">
+        <header class="terminal-header">
+          <!-- Retro Pixel Gaming Banner -->
+          <div class="pixel-banner">
+            <span class="pixel-sparkle" aria-hidden="true"></span>
+            <h1 class="pixel-banner-text">WORKING DIRECTORY</h1>
+            <span class="pixel-sparkle" aria-hidden="true"></span>
+          </div>
+          <div class="story-lead">
+            <p>Someone worked on this disk all night on 29 November 1988. The power cut out at 17:17.</p>
+            <p>Everything below was recovered. One file never got saved.</p>
+          </div>
+        </header>
+
+        <!-- Chapter 3 Restored Card (Tier B) -->
+        <section id="chapter-3-restored-card" class="chapter-restored-card" hidden aria-label="Restored Chapter 3">
+          <div class="pixel-banner" style="margin-bottom: 8px;">
+            <span class="pixel-sparkle" aria-hidden="true"></span>
+            <h2 class="pixel-banner-text" style="font-size: 1.8rem; color: var(--phosphor-green);">&#x25C6; CHAPTER 3 RESTORED! &#x25C6;</h2>
+            <span class="pixel-sparkle" aria-hidden="true"></span>
+          </div>
+          <div class="chapter-restored-body">
+            <p class="line-reveal">&ldquo;The transmission was not an accident; they thought the signal died in the relay, but the relay was still broadcasting.&rdquo;</p>
+            <p class="line-reveal">&ldquo;I copied the buffer to track 404 before the UPS alarm sounded. The generator switch is locked from the outside.&rdquo;</p>
+            <p class="line-reveal">&ldquo;Whoever finds this disk on the morning shift: do not format track 404. The rest of the novel is in the static.&rdquo;</p>
+          </div>
+        </section>
+
+        <nav aria-label="Recovered directory contents">
+          <ul class="directory-list">
+            <li>
+              <a href="/docs/" class="directory-row">
+                <div class="directory-row-head">
+                  <span class="folder-name">DOCS\</span>
+                  <span class="folder-desc">project documentation</span>
+                </div>
+                <p class="folder-preview">README.TXT: if this disk is damaged, press H.</p>
+              </a>
+            </li>
+            <li>
+              <a href="/notes/" class="directory-row">
+                <div class="directory-row-head">
+                  <span class="folder-name">NOTES\</span>
+                  <span class="folder-desc">session notes</span>
+                </div>
+                <p class="folder-preview">SESSION-2.TXT: power flickered again.</p>
+              </a>
+            </li>
+            <li>
+              <a href="/archive/" class="directory-row">
+                <div class="directory-row-head">
+                  <span class="folder-name">ARCHIVE\</span>
+                  <span class="folder-desc">previous revisions</span>
+                </div>
+                <p class="folder-preview">REV-002.BAK: chapter 3 outline, crossed out.</p>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <section class="unsaved-card" aria-label="Unsaved file notice">
+          <div class="unsaved-desc">
+            <span class="unsaved-badge">CORRUPT</span>
+            <span>UNTITL~1.DOC &mdash; never saved.</span>
+          </div>
+          <a href="/docs/chapter-3/untitled-9" class="btn-try-open">Try to open it</a>
+        </section>
+
+        <!-- Reset Disk Button -->
+        <div>
+          <button type="button" id="btn-reset-disk" class="btn-reset-disk">
+            Reset disk (Clear recovery state)
+          </button>
+        </div>
+      </div>
+
+      <!-- SIDE B: Uncanny Whispers & Classified Partitions -->
+      <div id="side-b-view" hidden class="side-b-container">
         <div class="pixel-banner">
           <span class="pixel-sparkle" aria-hidden="true"></span>
-          <h1 class="pixel-banner-text">WORKING DIRECTORY</h1>
+          <h2 class="pixel-banner-text" style="color: #9dff7a;">B:\ UNREDACTED PARTITIONS</h2>
           <span class="pixel-sparkle" aria-hidden="true"></span>
         </div>
-        <div class="story-lead">
-          <p>Someone worked on this disk all night on 29 November 1988. The power cut out at 17:17.</p>
-          <p>Everything below was recovered. One file never got saved.</p>
-        </div>
-      </header>
 
-      <!-- Chapter 3 Restored Card (Tier B) -->
-      <section id="chapter-3-restored-card" class="chapter-restored-card" hidden aria-label="Restored Chapter 3">
-        <div class="pixel-banner" style="margin-bottom: 8px;">
-          <span class="pixel-sparkle" aria-hidden="true"></span>
-          <h2 class="pixel-banner-text" style="font-size: 1.8rem; color: var(--phosphor-green);">&#x25C6; CHAPTER 3 RESTORED! &#x25C6;</h2>
-          <span class="pixel-sparkle" aria-hidden="true"></span>
+        <div class="unredacted-notice">
+          <strong>&#x25C6; DRIVE HEAD 1 (SIDE B) &mdash; MAGNETIC ARCHIVE LOG:</strong><br>
+          Hidden sectors discovered between physical tracks 39 and 40. The writer hid unredacted handoff notes before escaping the building.
         </div>
-        <div class="chapter-restored-body">
-          <p class="line-reveal">&ldquo;The transmission was not an accident; they thought the signal died in the relay, but the relay was still broadcasting.&rdquo;</p>
-          <p class="line-reveal">&ldquo;I copied the buffer to track 404 before the UPS alarm sounded. The generator switch is locked from the outside.&rdquo;</p>
-          <p class="line-reveal">&ldquo;Whoever finds this disk on the morning shift: do not format track 404. The rest of the novel is in the static.&rdquo;</p>
-        </div>
-      </section>
 
-      <nav aria-label="Recovered directory contents">
-        <ul class="directory-list">
-          <li>
-            <a href="/docs/" class="directory-row">
-              <div class="directory-row-head">
-                <span class="folder-name">DOCS\</span>
-                <span class="folder-desc">project documentation</span>
+        <nav aria-label="Classified directory contents">
+          <ul class="directory-list">
+            <li>
+              <div class="directory-row" style="border-color: #325927; background-color: rgba(11, 20, 12, 0.8);">
+                <div class="directory-row-head">
+                  <span class="folder-name" style="color: #9dff7a;">GHOSTS\</span>
+                  <span class="folder-desc" style="color: #9dff7a;">intercepted relay transmissions</span>
+                </div>
+                <p class="folder-preview" style="color: #74cc58;">&ldquo;17:14 IST: Signals coming from relay tower #02 were not sent from this terminal.&rdquo;</p>
               </div>
-              <p class="folder-preview">README.TXT: if this disk is damaged, press H.</p>
-            </a>
-          </li>
-          <li>
-            <a href="/notes/" class="directory-row">
-              <div class="directory-row-head">
-                <span class="folder-name">NOTES\</span>
-                <span class="folder-desc">session notes</span>
+            </li>
+            <li>
+              <div class="directory-row" style="border-color: #325927; background-color: rgba(11, 20, 12, 0.8);">
+                <div class="directory-row-head">
+                  <span class="folder-name" style="color: #9dff7a;">BLACKOUT\</span>
+                  <span class="folder-desc" style="color: #9dff7a;">sabotage evidence</span>
+                </div>
+                <p class="folder-preview" style="color: #74cc58;">&ldquo;17:17 IST: The breaker handle was padlocked in the OFF position.&rdquo;</p>
               </div>
-              <p class="folder-preview">SESSION-2.TXT: power flickered again.</p>
-            </a>
-          </li>
-          <li>
-            <a href="/archive/" class="directory-row">
-              <div class="directory-row-head">
-                <span class="folder-name">ARCHIVE\</span>
-                <span class="folder-desc">previous revisions</span>
-              </div>
-              <p class="folder-preview">REV-002.BAK: chapter 3 outline, crossed out.</p>
-            </a>
-          </li>
-        </ul>
-      </nav>
+            </li>
+          </ul>
+        </nav>
 
-      <section class="unsaved-card" aria-label="Unsaved file notice">
-        <div class="unsaved-desc">
-          <span class="unsaved-badge">CORRUPT</span>
-          <span>UNTITL~1.DOC &mdash; never saved.</span>
+        <div class="whisper-card" style="margin-top: 8px;">
+          <span class="whisper-sender">CONFIDENTIAL MEMO // NIGHT SHIFT OPERATOR:</span>
+          <p class="whisper-body">
+            &ldquo;If you recovered Chapter 3 on Side A, you only have the approved draft. The true transmission is in Sector 404.&rdquo;
+          </p>
         </div>
-        <a href="/docs/chapter-3/untitled-9" class="btn-try-open">Try to open it</a>
-      </section>
 
-      <!-- Reset Disk Button (Tier B3) -->
-      <div>
-        <button type="button" id="btn-reset-disk" class="btn-reset-disk">
-          Reset disk (Clear recovery state)
-        </button>
+        <div style="margin-top: 12px;">
+          <button type="button" class="btn-flip-disk" onclick="window.InsertDiskGame.toggleDiskSide()" style="width: 100%; min-height: 48px;">
+            &larr; Flip Back to Side A [F]
+          </button>
+        </div>
       </div>
     </main>
   </div>
