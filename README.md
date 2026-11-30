@@ -114,8 +114,3 @@ All AI assistance is documented in [`AI-LOG.md`](./AI-LOG.md).
 
 ---
 
-## Hackathon
-
-- Event: [haX.baby 404 Hackathon (Transmission #002)](https://hax.baby/hack404)
-- Sprint: 29 Nov 2026 17:17 IST → 30 Nov 2026 17:17 IST
-- Submission window: 30 Nov 2026 05:17–17:17 IST
