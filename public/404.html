@@ -37,10 +37,12 @@
         <!-- Column 1: Diagnostic Header, Plain Line, Home Link, & Folder Links -->
         <div class="column-left">
           <section class="terminal-header">
-            <h1 class="system-title">
-              <span>AUTOSAVE RECOVERY</span>
-              <span class="cursor-block" aria-hidden="true"></span>
-            </h1>
+            <!-- Retro Pixel Gaming Banner -->
+            <div class="pixel-banner">
+              <span class="pixel-sparkle" aria-hidden="true"></span>
+              <h1 class="pixel-banner-text">AUTOSAVE RECOVERY</h1>
+              <span class="pixel-sparkle" aria-hidden="true"></span>
+            </div>
             
             <!-- Plain error notice (A3) -->
             <p class="plain-error-line" id="plain-error-line">
@@ -103,7 +105,11 @@
 
           <!-- Chapter 3 Restored Banner (Tier B: populated if 3/3 torn pages collected) -->
           <section id="chapter-3-restored-section" class="chapter-restored-card" hidden aria-label="Restored Chapter 3">
-            <h2 class="chapter-restored-title">&#x25C6; CHAPTER 3 RESTORED</h2>
+            <div class="pixel-banner" style="margin-bottom: 8px;">
+              <span class="pixel-sparkle" aria-hidden="true"></span>
+              <h2 class="pixel-banner-text" style="font-size: 1.8rem; color: var(--phosphor-green);">&#x25C6; CHAPTER 3 RESTORED! &#x25C6;</h2>
+              <span class="pixel-sparkle" aria-hidden="true"></span>
+            </div>
             <div class="chapter-restored-body" id="chapter-3-restored-text">
               <p class="line-reveal">&ldquo;The transmission was not an accident; they thought the signal died in the relay, but the relay was still broadcasting.&rdquo;</p>
               <p class="line-reveal">&ldquo;I copied the buffer to track 404 before the UPS alarm sounded. The generator switch is locked from the outside.&rdquo;</p>
@@ -216,6 +222,32 @@
       </footer>
     </div>
   </main>
+
+  <!-- 8-Bit Floppy Disk Landscape Horizon -->
+  <footer class="pixel-landscape" aria-label="Disk track landscape">
+    <div class="pixel-skyline" aria-hidden="true">
+      <div class="pixel-antenna"></div>
+      <div class="pixel-antenna" style="height: 24px;"></div>
+      <div class="pixel-antenna" style="height: 38px;"></div>
+      <div class="pixel-antenna" style="height: 18px;"></div>
+    </div>
+    <div class="pixel-ground-surface" aria-hidden="true">
+      <div class="pixel-flower"></div>
+      <div class="pixel-flower"></div>
+      <div class="pixel-flower"></div>
+      <div class="pixel-flower"></div>
+      <div class="pixel-flower"></div>
+    </div>
+    <div class="pixel-underground">
+      <div class="pixel-track-meta">
+        <span class="pixel-floppy-icon" aria-hidden="true"></span>
+        <span>5.25&quot; DS/DD FLOPPY DISKETTE</span>
+      </div>
+      <div>
+        <span>TRACK 404 &mdash; HEAD 0 &mdash; SECTORS 08-09 CORRUPT</span>
+      </div>
+    </div>
+  </footer>
 
   <!-- Physical Floppy Diskette Overlay [E] -->
   <div id="disk-modal" class="disk-modal" hidden role="dialog" aria-modal="true" aria-labelledby="disk-modal-title">
