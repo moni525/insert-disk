@@ -6,6 +6,42 @@
   <title>NOTES\ — insert-disk</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/js/game.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const btn = document.getElementById('btn-pickup-page');
+      const counter = document.getElementById('pages-counter');
+      if (!window.InsertDiskGame) return;
+
+      function refresh() {
+        const state = window.InsertDiskGame.loadState();
+        if (counter) {
+          counter.textContent = 'PAGES ' + state.pages.length + '/3';
+        }
+        if (btn) {
+          const pageNum = parseInt(btn.getAttribute('data-page'), 10);
+          if (state.pages.includes(pageNum)) {
+            btn.textContent = 'PAGE ' + pageNum + ' COLLECTED';
+            btn.setAttribute('aria-disabled', 'true');
+          } else {
+            btn.textContent = 'Pick up page';
+            btn.removeAttribute('aria-disabled');
+          }
+        }
+      }
+
+      if (btn) {
+        btn.addEventListener('click', function () {
+          if (btn.getAttribute('aria-disabled') === 'true') return;
+          const pageNum = parseInt(btn.getAttribute('data-page'), 10);
+          window.InsertDiskGame.collectPage(pageNum);
+          refresh();
+        });
+      }
+
+      refresh();
+    });
+  </script>
 </head>
 <body>
   <div class="terminal-cabinet">
@@ -14,7 +50,7 @@
         <span class="status-disk-id">A:\NOTES\</span>
       </div>
       <div class="status-bar-right">
-        <span>3 FILES RECOVERED</span>
+        <span id="pages-counter">PAGES 0/3</span>
       </div>
     </header>
 
@@ -37,6 +73,19 @@
         </div>
         <p class="companion-copy">All notes intact. Sector buffers flushed at 17:16:42 IST.</p>
       </div>
+
+      <!-- Torn Page 2/3 (Tier B) -->
+      <section class="torn-page-card" aria-label="Torn page fragment 2">
+        <div class="torn-page-header">
+          <span class="torn-page-badge">TORN PAGE 2/3</span>
+        </div>
+        <p class="torn-page-text">
+          &ldquo;I copied the buffer to track 404 before the UPS alarm sounded. The generator switch is locked from the outside.&rdquo;
+        </p>
+        <button type="button" class="btn-pickup-page" id="btn-pickup-page" data-page="2">
+          Pick up page
+        </button>
+      </section>
 
       <a href="/" class="link-back-workdir">&larr; Open working directory</a>
     </main>

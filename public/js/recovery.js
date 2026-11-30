@@ -1,144 +1,164 @@
 /**
- * insert-disk: DOS Autosave Recovery Engine
+ * insert-disk: 404 Recovery Engine & Puzzle Logic
  * haX.baby 404 Hackathon
+ *
+ * TIER A:
+ * - Progress meter: RECOVERY 66%  ▓▓▓▓░░  ATTEMPTS n
+ * - Variant = hash(path) % 3 (V0: ARCHIVE, V1: NOTES, V2: DOCS)
+ * - Safe sanitization of path-derived text (decodeURIComponent, control chars stripped, max 60 chars)
+ * - Puzzle resolution with polite live region announcements
+ * - Esc resets puzzle and focuses first puzzle button
+ * - Open working directory [H] visible without scrolling
+ * - Eject diskette [E] modal kept for operator notes
  */
 
 (function () {
   'use strict';
 
-  // Storage key for visit memory
-  const STORAGE_KEY = 'insert_disk_autosave_log_v1';
-
-  // Real companion routes available in the system
-  const REAL_ROUTES = [
-    { path: '/docs/', name: 'DOCS\\', desc: 'Project Documentation' },
-    { path: '/notes/', name: 'NOTES\\', desc: 'Session Notes' },
-    { path: '/archive/', name: 'ARCHIVE\\', desc: 'Previous Revisions' }
+  // Variant definitions
+  const VARIANTS = [
+    {
+      answer: 'ARCHIVE',
+      path: '/archive/',
+      clue: 'Moved chapter 3 in with the old versions, so nobody finds the bad draft.'
+    },
+    {
+      answer: 'NOTES',
+      path: '/notes/',
+      clue: 'Chapter 3 is only scribbles, so it lives with the session notes.'
+    },
+    {
+      answer: 'DOCS',
+      path: '/docs/',
+      clue: 'Chapter 3 is the one real document, so it lives with the documentation.'
+    }
   ];
 
-  // Segment prefixes for route matching
+  // Checksum mismatch feedback messages
+  const MISMATCH_MESSAGES = {
+    'DOCS': 'CHECKSUM MISMATCH. DOCS\\ holds the manual, not the draft.',
+    'NOTES': 'CHECKSUM MISMATCH. NOTES\\ holds scribbles about other things.',
+    'ARCHIVE': 'CHECKSUM MISMATCH. ARCHIVE\\ holds revisions, and this is not one.'
+  };
+
+  // Real companion routes for prefix search
+  const REAL_ROUTES = [
+    { path: '/docs/', name: 'DOCS\\', desc: 'project documentation' },
+    { path: '/notes/', name: 'NOTES\\', desc: 'session notes' },
+    { path: '/archive/', name: 'ARCHIVE\\', desc: 'previous revisions' }
+  ];
+
   const ROUTE_PREFIXES = {
     '/docs/': ['doc', 'docs', 'documentation', 'document'],
     '/notes/': ['note', 'notes'],
     '/archive/': ['arch', 'archive', 'archives', 'bak']
   };
 
+  // State
+  let attempts = 0;
+  let isSolved = false;
+  let currentVariant = null;
+  let sanitizedPath = '/';
+
   // DOM Elements
-  const filenameEl = document.getElementById('target-filename');
-  const matchStatusEl = document.getElementById('match-status');
-  const frag1StatusEl = document.getElementById('frag-1-status');
-  const frag3TargetEl = document.getElementById('frag-3-target');
-  const frag3StatusEl = document.getElementById('frag-3-status');
-  const frag3Row = document.getElementById('fragment-3-row');
-  const reconstructBtn = document.getElementById('btn-reconstruct');
-  const homeLink = document.getElementById('link-home');
+  const plainPathDisplay = document.getElementById('plain-path-display');
+  const meterDesktop = document.getElementById('meter-desktop');
+  const meterMobile = document.getElementById('meter-mobile');
+  const frag2Text = document.getElementById('frag-2-text');
+  const frag3Placeholder = document.getElementById('frag-3-placeholder');
+  const puzzleFeedback = document.getElementById('puzzle-feedback');
+  const restoredActionWrap = document.getElementById('restored-action-wrap');
+  const btnRestoredPrimary = document.getElementById('btn-restored-primary');
   const liveRegion = document.getElementById('status-live');
-  const statusAttemptEl = document.getElementById('status-attempt');
-  const telemetryWearEl = document.getElementById('telemetry-wear');
-  const telemetryLogEl = document.getElementById('telemetry-log');
+  const btnGuessDocs = document.getElementById('btn-guess-docs');
+  const btnGuessNotes = document.getElementById('btn-guess-notes');
+  const btnGuessArchive = document.getElementById('btn-guess-archive');
+  const btnShowMe = document.getElementById('btn-puzzle-showme');
+  const matchStatusEl = document.getElementById('match-status');
+  const homeLink = document.getElementById('link-home');
   const btnEject = document.getElementById('btn-eject');
   const diskModal = document.getElementById('disk-modal');
   const diskBackdrop = document.getElementById('disk-backdrop');
   const btnInsertDisk = document.getElementById('btn-insert-disk');
-
-  // State
-  let isReconstructed = false;
-  let isReconstructing = false;
-  let reconstructAnimTimer = null;
-  let selectedIndex = 0;
-  let fragRows = [];
-  let frag3Destination = null;
-  let currentDosFilename = 'UNTITL~1.DOC';
+  const chapter3RestoredSection = document.getElementById('chapter-3-restored-section');
 
   /**
-   * Visit memory log using localStorage
-   */
-  function updateMemoryLog(filename) {
-    let data = { visits: 0, history: [] };
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        data = JSON.parse(stored);
-      }
-    } catch (e) {
-      // Storage unavailable or private mode
-    }
-
-    data.visits = (data.visits || 0) + 1;
-    const prevLost = data.history && data.history.length > 0 ? data.history[data.history.length - 1] : null;
-
-    if (!data.history) data.history = [];
-    if (filename && data.history[data.history.length - 1] !== filename) {
-      data.history.push(filename);
-      if (data.history.length > 5) {
-        data.history.shift();
-      }
-    }
-
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (e) {}
-
-    return {
-      visits: data.visits,
-      prevLost: prevLost
-    };
-  }
-
-  /**
-   * Sanitizes input to avoid XSS / control characters.
-   * Only printable characters, max 64 chars.
+   * Safe path sanitization:
+   * decodeURIComponent in try/catch, strip control chars, truncate to 60 chars, write with textContent
    */
   function sanitizePath(raw) {
-    if (typeof raw !== 'string') return '';
-    const clean = raw.replace(/[^\x20-\x7E]/g, '').trim();
-    return clean.slice(0, 64);
+    if (window.InsertDiskGame && window.InsertDiskGame.sanitizePathText) {
+      return window.InsertDiskGame.sanitizePathText(raw);
+    }
+    let decoded = '';
+    try {
+      decoded = decodeURIComponent(raw || '');
+    } catch (e) {
+      decoded = String(raw || '');
+    }
+    const clean = decoded.replace(/[\x00-\x1F\x7F-\x9F]/g, '').trim();
+    return clean.slice(0, 60) || '/';
   }
 
   /**
-   * Convert arbitrary URL path into standard DOS 8.3 short filename
-   * Example: /docs/chapter-3/untitled-9 -> UNTITL~1.DOC
+   * Deterministic variant calculation: hash(path) % 3
    */
-  function toShortDosFilename(pathname) {
-    const sanitized = sanitizePath(pathname);
-    const segments = sanitized.split('/').filter(Boolean);
-    let target = segments.length > 0 ? segments[segments.length - 1] : 'UNTITLED';
-
-    // Separate existing extension if present
-    let name = target;
-    let ext = 'DOC';
-    const dotIdx = target.lastIndexOf('.');
-    if (dotIdx > 0 && dotIdx < target.length - 1) {
-      name = target.slice(0, dotIdx);
-      ext = target.slice(dotIdx + 1);
+  function getVariantForPath(pathStr) {
+    if (window.InsertDiskGame && window.InsertDiskGame.hashPathVariant) {
+      const idx = window.InsertDiskGame.hashPathVariant(pathStr);
+      return VARIANTS[idx];
     }
-
-    name = name.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() || 'UNTITLED';
-    ext = ext.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'DOC';
-    ext = ext.slice(0, 3);
-
-    if (name.length > 8) {
-      name = name.slice(0, 6) + '~1';
+    let hash = 0;
+    for (let i = 0; i < pathStr.length; i++) {
+      hash = ((hash << 5) - hash) + pathStr.charCodeAt(i);
+      hash |= 0;
     }
-
-    return name + '.' + ext;
+    const idx = Math.abs(hash) % 3;
+    return VARIANTS[idx];
   }
 
   /**
-   * Compare each path segment and prefix-match against route names.
-   * Returns matching route object or null.
+   * Announce message once via polite live region (never per-character)
    */
-  function findPrefixMatch(pathname) {
-    const sanitized = sanitizePath(pathname).toLowerCase();
-    const segments = sanitized.split('/').filter(Boolean);
+  function announce(msg) {
+    if (!liveRegion) return;
+    liveRegion.textContent = '';
+    setTimeout(function () {
+      liveRegion.textContent = msg;
+    }, 40);
+  }
 
-    for (const segment of segments) {
-      for (const route of REAL_ROUTES) {
-        const prefixes = ROUTE_PREFIXES[route.path] || [];
-        for (const prefix of prefixes) {
-          if (segment === prefix || segment.startsWith(prefix)) {
-            return route;
-          }
+  /**
+   * Update status bar meter
+   */
+  function updateMeter() {
+    if (isSolved) {
+      if (meterDesktop) {
+        meterDesktop.textContent = 'RECOVERY 100%  ▓▓▓▓▓▓  ATTEMPTS ' + attempts;
+      }
+      if (meterMobile) {
+        meterMobile.textContent = 'ERR 404 · RECOVERY 100%';
+      }
+    } else {
+      if (meterDesktop) {
+        meterDesktop.textContent = 'RECOVERY 66%  ▓▓▓▓░░  ATTEMPTS ' + attempts;
+      }
+      if (meterMobile) {
+        meterMobile.textContent = 'ERR 404 · RECOVERY 66%';
+      }
+    }
+  }
+
+  /**
+   * Check route prefixes to populate route matching
+   */
+  function checkRouteMatch(pathStr) {
+    const lower = pathStr.toLowerCase();
+    for (const route of REAL_ROUTES) {
+      const prefixes = ROUTE_PREFIXES[route.path] || [];
+      for (const p of prefixes) {
+        if (lower.includes(p)) {
+          return route;
         }
       }
     }
@@ -146,46 +166,123 @@
   }
 
   /**
-   * Sort routes placing prefix match first if found
+   * Handle user guess
    */
-  function orderRoutes(prefixMatch) {
-    if (!prefixMatch) {
-      return [...REAL_ROUTES];
+  function handleGuess(targetFolder) {
+    if (isSolved) return;
+
+    if (targetFolder === currentVariant.answer) {
+      // Correct!
+      solvePuzzle();
+    } else {
+      // Wrong: ATTEMPTS +1, retry allowed, no penalty
+      attempts += 1;
+      updateMeter();
+
+      const errMsg = MISMATCH_MESSAGES[targetFolder] || 'CHECKSUM MISMATCH. Try another directory.';
+      if (puzzleFeedback) {
+        puzzleFeedback.className = 'puzzle-feedback is-error';
+        puzzleFeedback.textContent = errMsg;
+      }
+      announce(errMsg + ' Attempts: ' + attempts + '. Try again or select Show me.');
     }
-    const remainder = REAL_ROUTES.filter(r => r.path !== prefixMatch.path);
-    return [prefixMatch, ...remainder];
   }
 
   /**
-   * Update screen reader live region
+   * Solve puzzle (Correct answer or "Show me")
    */
-  function announce(message) {
-    if (liveRegion) {
-      liveRegion.textContent = '';
-      setTimeout(() => {
-        liveRegion.textContent = message;
-      }, 50);
+  function solvePuzzle() {
+    isSolved = true;
+    updateMeter();
+
+    // Reveal word in fragment 3
+    if (frag3Placeholder) {
+      frag3Placeholder.className = 'target-badge';
+      frag3Placeholder.textContent = currentVariant.answer + '\\';
+    }
+
+    // Success feedback message
+    const successMsg = 'Fragment 3 restored. Chapter 3 is in ' + currentVariant.answer + '\\. Recovery is read-only; nothing else on this disk is damaged.';
+    if (puzzleFeedback) {
+      puzzleFeedback.className = 'puzzle-feedback is-success';
+      puzzleFeedback.textContent = successMsg;
+    }
+
+    // Show primary action link
+    if (restoredActionWrap && btnRestoredPrimary) {
+      btnRestoredPrimary.href = currentVariant.path;
+      btnRestoredPrimary.textContent = 'Open ' + currentVariant.answer + '\\ [Primary Action] \u2192';
+      restoredActionWrap.hidden = false;
+      btnRestoredPrimary.focus();
+    }
+
+    // Highlight folder link in directory list
+    const folderLinkId = 'link-folder-' + currentVariant.answer.toLowerCase();
+    const folderLink = document.getElementById(folderLinkId);
+    if (folderLink) {
+      folderLink.style.borderColor = 'var(--phosphor-green)';
+      folderLink.style.backgroundColor = 'rgba(157, 255, 122, 0.12)';
+    }
+
+    // Announce once
+    announce(successMsg);
+
+    // Sync with game state
+    if (window.InsertDiskGame && window.InsertDiskGame.markSolved) {
+      window.InsertDiskGame.markSolved();
     }
   }
 
   /**
-   * Open the physical 5.25" floppy disk overlay
+   * Reset puzzle state (triggered by Esc)
+   */
+  function resetPuzzle() {
+    isSolved = false;
+    attempts = 0;
+    updateMeter();
+
+    if (frag3Placeholder) {
+      frag3Placeholder.className = 'fragment-garbled';
+      frag3Placeholder.textContent = '▒▒▒▒▒▒\\';
+    }
+
+    if (puzzleFeedback) {
+      puzzleFeedback.className = 'puzzle-feedback';
+      puzzleFeedback.textContent = '';
+    }
+
+    if (restoredActionWrap) {
+      restoredActionWrap.hidden = true;
+    }
+
+    // Remove folder highlight
+    ['docs', 'notes', 'archive'].forEach(function (name) {
+      const el = document.getElementById('link-folder-' + name);
+      if (el) {
+        el.style.borderColor = '';
+        el.style.backgroundColor = '';
+      }
+    });
+
+    // Return focus to first puzzle button
+    if (btnGuessDocs) {
+      btnGuessDocs.focus();
+    }
+
+    announce('Puzzle reset. Recovery status: 66%. Select a destination directory.');
+  }
+
+  /**
+   * Floppy disk modal controls
    */
   function openDiskModal() {
     if (!diskModal) return;
     diskModal.hidden = false;
-    if (btnEject) {
-      btnEject.setAttribute('aria-expanded', 'true');
-    }
-    if (btnInsertDisk) {
-      btnInsertDisk.focus();
-    }
+    if (btnEject) btnEject.setAttribute('aria-expanded', 'true');
+    if (btnInsertDisk) btnInsertDisk.focus();
     announce('Diskette ejected. Read operator notes or press Escape to re-insert.');
   }
 
-  /**
-   * Close the physical 5.25" floppy disk overlay
-   */
   function closeDiskModal() {
     if (!diskModal) return;
     diskModal.hidden = true;
@@ -193,332 +290,101 @@
       btnEject.setAttribute('aria-expanded', 'false');
       btnEject.focus();
     }
-    announce('Diskette re-inserted. Drive head calibrated.');
+    announce('Diskette re-inserted.');
   }
 
   /**
-   * Highlight selected row.
-   * shouldFocus parameter prevents mouse hover from stealing active keyboard focus.
+   * Check Tier B progress
    */
-  function setSelection(index, shouldFocus) {
-    fragRows = Array.from(document.querySelectorAll('.fragment-row'));
-    if (!fragRows.length) return;
-
-    selectedIndex = (index + fragRows.length) % fragRows.length;
-    fragRows.forEach((row, i) => {
-      const isCurrent = (i === selectedIndex);
-      row.classList.toggle('is-selected', isCurrent);
-      if (isCurrent && shouldFocus) {
-        row.focus();
-      }
-    });
-  }
-
-  /**
-   * Open the URL of a given row
-   */
-  function activateRow(row) {
-    if (!row) return;
-    const isDamaged = row.id === 'fragment-3-row' && !isReconstructed;
-    if (isDamaged) {
-      triggerReconstruction();
-      return;
-    }
-    const targetUrl = row.getAttribute('data-href');
-    if (targetUrl) {
-      window.location.href = targetUrl;
-    }
-  }
-
-  /**
-   * Reconstruct fragment 3
-   */
-  function triggerReconstruction() {
-    if (isReconstructing) return;
-
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const finalRoute = frag3Destination || REAL_ROUTES[2];
-
-    if (prefersReducedMotion) {
-      applyReconstructedState(finalRoute);
-      return;
-    }
-
-    // Left-to-right decipher animation over ~1.5 seconds
-    isReconstructing = true;
-    reconstructBtn.setAttribute('aria-disabled', 'true');
-    reconstructBtn.textContent = 'Reconstructing...';
-    announce('Reconstructing fragment 3...');
-
-    const destinationText = `→ ${finalRoute.path} (${finalRoute.name} — ${finalRoute.desc})`;
-    const glyphs = ['▒', '░', '▓', '·', '/', '0', '1', '?', '#', '%', 'X'];
-    const targetChars = destinationText.split('');
-    const totalChars = targetChars.length;
-    let resolvedIndex = 0;
-    const duration = 1500;
-    const steps = 30;
-    const stepInterval = duration / steps;
-    const charsPerStep = Math.max(1, Math.ceil(totalChars / steps));
-
-    reconstructAnimTimer = setInterval(() => {
-      resolvedIndex += charsPerStep;
-      if (resolvedIndex >= totalChars) {
-        clearInterval(reconstructAnimTimer);
-        applyReconstructedState(finalRoute);
-      } else {
-        let displayStr = '';
-        for (let i = 0; i < totalChars; i++) {
-          if (i < resolvedIndex) {
-            displayStr += targetChars[i];
-          } else {
-            displayStr += glyphs[Math.floor(Math.random() * glyphs.length)];
-          }
+  function checkChapter3Restored() {
+    if (window.InsertDiskGame && window.InsertDiskGame.loadState) {
+      const state = window.InsertDiskGame.loadState();
+      if (state.solved || state.pages.length >= 3) {
+        if (chapter3RestoredSection) {
+          chapter3RestoredSection.hidden = false;
         }
-        frag3TargetEl.textContent = displayStr;
       }
-    }, stepInterval);
-  }
-
-  /**
-   * Set reconstructed DOM state showing short text line with short filename, then link
-   */
-  function applyReconstructedState(finalRoute) {
-    isReconstructed = true;
-    isReconstructing = false;
-
-    frag3Row.classList.add('has-multiline');
-    frag3TargetEl.textContent = '';
-
-    const snippet = document.createElement('span');
-    snippet.className = 'recovered-snippet';
-    snippet.textContent = `REC // ${currentDosFilename}: "Fragment 3 data intact. Sector 404 resolved."`;
-
-    const link = document.createElement('a');
-    link.className = 'path-link';
-    link.href = finalRoute.path;
-    link.textContent = `→ Open file: ${finalRoute.path} (${finalRoute.name} — ${finalRoute.desc})`;
-
-    frag3TargetEl.appendChild(snippet);
-    frag3TargetEl.appendChild(link);
-
-    frag3StatusEl.textContent = '[RESTORED]';
-    frag3StatusEl.className = 'col-status status-ok';
-    frag3Row.setAttribute('data-href', finalRoute.path);
-
-    reconstructBtn.removeAttribute('aria-disabled');
-    reconstructBtn.textContent = 'Reset [Esc]';
-    reconstructBtn.setAttribute('aria-keyshortcuts', 'Escape');
-
-    announce(`Fragment 3 restored for ${currentDosFilename}. Press Enter to open or Escape to reset.`);
-  }
-
-  /**
-   * Reset fragment 3 to damaged state
-   */
-  function resetReconstruction() {
-    if (reconstructAnimTimer) {
-      clearInterval(reconstructAnimTimer);
     }
-    isReconstructed = false;
-    isReconstructing = false;
-
-    frag3Row.classList.remove('has-multiline');
-
-    frag3TargetEl.textContent = '';
-    const wrapper = document.createElement('span');
-    wrapper.id = 'frag-3-text';
-
-    const srSpan = document.createElement('span');
-    srSpan.className = 'sr-only';
-    srSpan.textContent = 'Corrupted data fragment';
-
-    const garbledSpan = document.createElement('span');
-    garbledSpan.className = 'fragment-garbled';
-    garbledSpan.setAttribute('aria-hidden', 'true');
-    garbledSpan.textContent = '▒▒▒▒▒▒▒▒';
-
-    wrapper.appendChild(srSpan);
-    wrapper.appendChild(garbledSpan);
-    frag3TargetEl.appendChild(wrapper);
-
-    frag3StatusEl.textContent = '[DAMAGED]';
-    frag3StatusEl.className = 'col-status status-damaged';
-    frag3Row.setAttribute('data-href', (frag3Destination && frag3Destination.path) || '/archive/');
-
-    reconstructBtn.removeAttribute('aria-disabled');
-    reconstructBtn.textContent = 'Reconstruct fragment 3 [R]';
-    reconstructBtn.setAttribute('aria-keyshortcuts', 'r');
-
-    reconstructBtn.focus();
-
-    announce('Autosave state reset. Fragment 3 is unreadable.');
   }
 
   /**
-   * Initialize layout with current URL parameters
+   * Initialize 404 Recovery page
    */
   function init() {
     const rawPath = window.location.pathname || '/';
+    sanitizedPath = sanitizePath(rawPath);
 
-    // 1. Safe filename display
-    currentDosFilename = toShortDosFilename(rawPath);
-    if (filenameEl) {
-      filenameEl.textContent = currentDosFilename;
+    // 1. Display plain error path safely
+    if (plainPathDisplay) {
+      plainPathDisplay.textContent = sanitizedPath;
     }
 
-    // 2. Memory Log (Visit 1, 2, 3 progression)
-    const memory = updateMemoryLog(currentDosFilename);
-    const visits = memory.visits;
-    const prevLost = memory.prevLost;
+    // 2. Compute deterministic variant: hash(path) % 3
+    currentVariant = getVariantForPath(sanitizedPath);
 
-    if (statusAttemptEl) {
-      if (visits === 1) {
-        statusAttemptEl.textContent = 'ATTEMPT #001 // DRIVE C:';
-      } else if (visits === 2) {
-        statusAttemptEl.textContent = `ATTEMPT #002 // PREV: ${prevLost || 'SECTOR 404'}`;
-      } else {
-        statusAttemptEl.textContent = `ATTEMPT #00${visits} // ALIGN DRIFT [E]`;
-      }
+    // 3. Populate Fragment 2 clue
+    if (frag2Text) {
+      frag2Text.textContent = currentVariant.clue;
     }
 
-    if (telemetryWearEl) {
-      const wear = Math.min(96, visits * 28);
-      telemetryWearEl.textContent = `HEAD WEAR: ${wear}%`;
-    }
+    // 4. Update status bar meter
+    updateMeter();
 
-    if (telemetryLogEl) {
-      if (visits === 1) {
-        telemetryLogEl.textContent = 'STATUS: INITIAL READ';
-      } else if (visits === 2) {
-        telemetryLogEl.textContent = `PREV LOST: ${prevLost || 'DOC.BAK'}`;
-      } else {
-        telemetryLogEl.textContent = 'ATTN: 3+ READ ERRORS // EJECT DISKETTE [E]';
-      }
-    }
-
-    // 3. Prefix-matching against route names
-    const prefixMatch = findPrefixMatch(rawPath);
-    if (prefixMatch) {
-      if (matchStatusEl) {
-        matchStatusEl.textContent = `[CLOSEST MATCH] ${prefixMatch.name}`;
+    // 5. Prefix search match
+    const match = checkRouteMatch(sanitizedPath);
+    if (matchStatusEl) {
+      if (match) {
+        matchStatusEl.textContent = '[CLOSEST MATCH] ' + match.name;
         matchStatusEl.className = 'match-status';
-      }
-      if (frag1StatusEl) {
-        frag1StatusEl.textContent = '[CLOSEST MATCH]';
-        frag1StatusEl.className = 'col-status status-match';
-      }
-    } else {
-      if (matchStatusEl) {
+      } else {
         matchStatusEl.textContent = 'no close match found';
         matchStatusEl.className = 'match-none';
       }
-      if (frag1StatusEl) {
-        frag1StatusEl.textContent = '[RECOVERED]';
-        frag1StatusEl.className = 'col-status status-ok';
-      }
     }
 
-    const ordered = orderRoutes(prefixMatch);
-    const route1 = ordered[0] || REAL_ROUTES[0];
-    const route2 = ordered[1] || REAL_ROUTES[1];
-    frag3Destination = ordered[2] || REAL_ROUTES[2];
+    // 6. Check Tier B restored status
+    checkChapter3Restored();
 
-    // Populate Fragment 1 & 2
-    fragRows = Array.from(document.querySelectorAll('.fragment-row'));
-    if (fragRows[0]) {
-      fragRows[0].setAttribute('data-href', route1.path);
-      const targetEl = fragRows[0].querySelector('.col-target');
-      if (targetEl) {
-        targetEl.textContent = '';
-        const a = document.createElement('a');
-        a.className = 'path-link';
-        a.href = route1.path;
-        a.textContent = `${route1.path} (${route1.name} — ${route1.desc})`;
-        targetEl.appendChild(a);
-      }
-    }
-
-    if (fragRows[1]) {
-      fragRows[1].setAttribute('data-href', route2.path);
-      const targetEl = fragRows[1].querySelector('.col-target');
-      if (targetEl) {
-        targetEl.textContent = '';
-        const a = document.createElement('a');
-        a.className = 'path-link';
-        a.href = route2.path;
-        a.textContent = `${route2.path} (${route2.name} — ${route2.desc})`;
-        targetEl.appendChild(a);
-      }
-    }
-
-    if (frag3Row) {
-      frag3Row.setAttribute('data-href', frag3Destination.path);
-    }
-
-    // Row click listeners
-    fragRows.forEach((row, i) => {
-      row.addEventListener('click', (e) => {
-        if (e.target.tagName.toLowerCase() !== 'a') {
-          activateRow(row);
-        }
+    // 7. Event listeners for puzzle buttons
+    if (btnGuessDocs) {
+      btnGuessDocs.addEventListener('click', function () {
+        handleGuess('DOCS');
       });
-
-      row.addEventListener('mouseenter', () => {
-        setSelection(i, false);
+    }
+    if (btnGuessNotes) {
+      btnGuessNotes.addEventListener('click', function () {
+        handleGuess('NOTES');
       });
-    });
-
-    // Focus synchronization
-    document.addEventListener('focusin', (e) => {
-      const row = e.target.closest('.fragment-row');
-      if (row) {
-        const idx = fragRows.indexOf(row);
-        if (idx !== -1) {
-          selectedIndex = idx;
-          fragRows.forEach((r, i) => {
-            r.classList.toggle('is-selected', i === selectedIndex);
-          });
-        }
-      }
-    });
-
-    // Button click listeners
-    if (reconstructBtn) {
-      reconstructBtn.addEventListener('click', () => {
-        if (reconstructBtn.getAttribute('aria-disabled') === 'true') {
-          return;
-        }
-        if (isReconstructed) {
-          resetReconstruction();
-        } else {
-          triggerReconstruction();
-        }
+    }
+    if (btnGuessArchive) {
+      btnGuessArchive.addEventListener('click', function () {
+        handleGuess('ARCHIVE');
+      });
+    }
+    if (btnShowMe) {
+      btnShowMe.addEventListener('click', function () {
+        solvePuzzle();
       });
     }
 
-    if (btnEject) {
-      btnEject.addEventListener('click', openDiskModal);
-    }
-
-    if (btnInsertDisk) {
-      btnInsertDisk.addEventListener('click', closeDiskModal);
-    }
-
-    if (diskBackdrop) {
-      diskBackdrop.addEventListener('click', closeDiskModal);
-    }
+    // Floppy disk modal listeners
+    if (btnEject) btnEject.addEventListener('click', openDiskModal);
+    if (btnInsertDisk) btnInsertDisk.addEventListener('click', closeDiskModal);
+    if (diskBackdrop) diskBackdrop.addEventListener('click', closeDiskModal);
 
     // Global keyboard listener
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', function (e) {
+      // Never intercept Ctrl / Cmd / Alt combinations
       if (e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
 
+      // Never intercept input fields
       if (['input', 'textarea', 'select'].includes((e.target.tagName || '').toLowerCase())) {
         return;
       }
 
-      // If disk modal is open, trap keys
+      // Modal handling
       if (diskModal && !diskModal.hidden) {
         if (e.key === 'Escape' || e.key === 'Enter') {
           e.preventDefault();
@@ -536,29 +402,11 @@
       }
 
       switch (e.key) {
-        case 'ArrowUp':
+        case 'h':
+        case 'H':
           e.preventDefault();
-          setSelection(selectedIndex - 1, true);
-          break;
-
-        case 'ArrowDown':
-          e.preventDefault();
-          setSelection(selectedIndex + 1, true);
-          break;
-
-        case 'Enter':
-          if (e.target && e.target.closest && e.target.closest('a, button')) {
-            return;
-          }
-          e.preventDefault();
-          activateRow(fragRows[selectedIndex]);
-          break;
-
-        case 'r':
-        case 'R':
-          e.preventDefault();
-          if (!isReconstructed && !isReconstructing) {
-            triggerReconstruction();
+          if (homeLink) {
+            window.location.href = homeLink.getAttribute('href') || '/';
           }
           break;
 
@@ -568,24 +416,14 @@
           openDiskModal();
           break;
 
-        case 'h':
-        case 'H':
-          e.preventDefault();
-          if (homeLink) {
-            window.location.href = homeLink.getAttribute('href') || '/';
-          }
-          break;
-
         case 'Escape':
           e.preventDefault();
-          if (isReconstructed) {
-            resetReconstruction();
-          }
+          resetPuzzle();
           break;
       }
     });
 
-    announce(`Autosave recovery screen loaded. ${currentDosFilename}. Attempt #${visits}. Use Up and Down arrow keys to navigate rows.`);
+    announce('Autosave recovery page loaded. No such file: ' + sanitizedPath + '. Use the Open working directory link or solve the Fragment 3 puzzle.');
   }
 
   if (document.readyState === 'loading') {

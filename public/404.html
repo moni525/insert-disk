@@ -7,104 +7,182 @@
   <meta name="description" content="Autosave recovery system: fragment 3 is unreadable. Reconstruct fragment or return to working directory.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/game.js" defer></script>
   <script src="/js/recovery.js" defer></script>
 </head>
 <body>
   <main class="terminal-cabinet" role="main" aria-label="Autosave Recovery Terminal">
-    <!-- DOS Status Bar -->
-    <header class="status-bar" aria-label="System status">
+    <!-- DOS Status Bar with Progress Meter -->
+    <header class="status-bar" role="banner" aria-label="System status">
       <div class="status-bar-left">
-        <span>AUTOSAVE RECOVERY v2.1c</span>
-        <span id="status-drive">DRIVE C:</span>
+        <span class="status-disk-id">A:\</span>
+        <span class="status-title-text">NIGHT SHIFT DISK</span>
       </div>
       <div class="status-bar-right">
-        <span id="status-attempt">ATTEMPT #001 // ERR: 404</span>
+        <!-- Desktop Meter -->
+        <span class="meter-desktop" id="meter-desktop">RECOVERY 66% &nbsp;▓▓▓▓░░ &nbsp;ATTEMPTS 0</span>
+        <!-- Mobile Meter -->
+        <span class="meter-mobile" id="meter-mobile">ERR 404 · RECOVERY 66%</span>
       </div>
     </header>
 
-    <div class="terminal-screen">
-      <!-- Diagnostic Heading -->
-      <section class="terminal-header">
-        <h1 class="system-title">
-          <span>AUTOSAVE RECOVERY</span>
-          <span class="cursor-block" aria-hidden="true"></span>
-        </h1>
-        <p class="diagnostic-lead">
-          Recovered 2 of 3 fragments of &ldquo;<span id="target-filename" class="target-badge">UNTITL~1.DOC</span>&rdquo;. Fragment 3 is unreadable.
-        </p>
-        <div id="telemetry-bar" class="telemetry-bar" aria-label="Drive telemetry">
-          <span>TRACK: 404</span>
-          <span id="telemetry-wear">HEAD WEAR: 0%</span>
-          <span id="telemetry-log">STATUS: INITIAL READ</span>
+    <div class="terminal-screen" id="main-content">
+      <!-- 404 Layout Container: Single-column on mobile, Two-column on desktop -->
+      <div class="layout-404-container">
+        
+        <!-- Column 1: Diagnostic Header, Plain Line, Home Link, & Folder Links -->
+        <div class="column-left">
+          <section class="terminal-header">
+            <h1 class="system-title">
+              <span>AUTOSAVE RECOVERY</span>
+              <span class="cursor-block" aria-hidden="true"></span>
+            </h1>
+            
+            <!-- Plain error notice (A3) -->
+            <p class="plain-error-line" id="plain-error-line">
+              No such file: <strong id="plain-path-display">/unknown</strong>. The link may be mistyped, or the page may have moved.
+            </p>
+            <noscript>
+              <p class="plain-error-line">
+                No such file. The link may be mistyped, or the page may have moved.
+              </p>
+            </noscript>
+
+            <!-- Prominent Working Directory Link (Visible without scrolling at 360x640) -->
+            <div style="margin-top: 12px; margin-bottom: 12px;">
+              <a href="/" class="btn-workdir-prominent" id="link-home" aria-keyshortcuts="h">
+                &larr; Open working directory [H]
+              </a>
+            </div>
+
+            <!-- Route Match Diagnostic -->
+            <p class="match-indicator" id="match-indicator-wrap">
+              Route search: <span id="match-status" class="match-none">no close match found</span>
+            </p>
+          </section>
+
+          <!-- Recovered Companion Folder Links Section -->
+          <section class="folder-links-section" aria-label="Working directory folders" style="margin-top: 16px;">
+            <h2 class="folder-links-heading">FILES RECOVERED (2 of 3)</h2>
+            <nav aria-label="Folder paths">
+              <ul class="directory-list" id="recovered-folders-list">
+                <li>
+                  <a href="/docs/" class="directory-row" id="link-folder-docs">
+                    <div class="directory-row-head">
+                      <span class="folder-name">DOCS\</span>
+                      <span class="folder-desc">project documentation</span>
+                    </div>
+                    <p class="folder-preview">README.TXT: if this disk is damaged, press H.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="/notes/" class="directory-row" id="link-folder-notes">
+                    <div class="directory-row-head">
+                      <span class="folder-name">NOTES\</span>
+                      <span class="folder-desc">session notes</span>
+                    </div>
+                    <p class="folder-preview">SESSION-2.TXT: power flickered again.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="/archive/" class="directory-row" id="link-folder-archive">
+                    <div class="directory-row-head">
+                      <span class="folder-name">ARCHIVE\</span>
+                      <span class="folder-desc">previous revisions</span>
+                    </div>
+                    <p class="folder-preview">REV-002.BAK: chapter 3 outline, crossed out.</p>
+                  </a>
+                </li>
+              </ul>
+            </nav>
+          </section>
+
+          <!-- Chapter 3 Restored Banner (Tier B: populated if 3/3 torn pages collected) -->
+          <section id="chapter-3-restored-section" class="chapter-restored-card" hidden aria-label="Restored Chapter 3">
+            <h2 class="chapter-restored-title">&#x25C6; CHAPTER 3 RESTORED</h2>
+            <div class="chapter-restored-body" id="chapter-3-restored-text">
+              <p>&ldquo;The transmission was not an accident; they thought the signal died in the relay, but the relay was still broadcasting.&rdquo;</p>
+              <p>&ldquo;I copied the buffer to track 404 before the UPS alarm sounded. The generator switch is locked from the outside.&rdquo;</p>
+              <p>&ldquo;Whoever finds this disk on the morning shift: do not format track 404. The rest of the novel is in the static.&rdquo;</p>
+            </div>
+          </section>
         </div>
-        <p class="match-indicator" id="match-indicator-wrap">
-          Route search: <span id="match-status" class="match-none">no close match found</span>
-        </p>
-      </section>
 
-      <!-- Recovery File Fragment Table -->
-      <section class="recovery-table-container" aria-label="Document fragments">
-        <div class="table-legend-row" aria-hidden="true">
-          <span>PART</span>
-          <span>TARGET ROUTE / IDENTIFIER</span>
-          <span style="text-align: right;">STATUS</span>
+        <!-- Column 2: Story Panel & Fragment 3 Puzzle -->
+        <div class="column-right">
+          <section class="puzzle-panel" aria-label="Autosave Puzzle">
+            <h2 class="puzzle-story-title">NIGHT SHIFT LOG &mdash; 29 NOV 1988</h2>
+            
+            <!-- Fragment 1 (Always readable) -->
+            <div class="puzzle-frag" id="puzzle-frag-1">
+              <strong>FRAGMENT 1:</strong>
+              <p id="frag-1-text">29 NOV 1988. The power flickered twice before lunch. Saving every five minutes now.</p>
+            </div>
+
+            <!-- Fragment 2 (Clue variant) -->
+            <div class="puzzle-frag" id="puzzle-frag-2">
+              <strong>FRAGMENT 2:</strong>
+              <p id="frag-2-text">Chapter 3 is the one real document, so it lives with the documentation.</p>
+            </div>
+
+            <!-- Fragment 3 (Corrupted) -->
+            <div class="puzzle-frag-corrupt" id="puzzle-frag-3">
+              <strong>FRAGMENT 3 (UNREADABLE):</strong>
+              <p id="frag-3-text">If you are looking for chapter 3, it is in <span id="frag-3-placeholder" class="fragment-garbled">▒▒▒▒▒▒\</span> . I hid it there.</p>
+            </div>
+
+            <!-- Puzzle Interactive Guess Controls -->
+            <div class="puzzle-controls" id="puzzle-controls" aria-label="Resolve Fragment 3">
+              <p style="font-size: 14px; color: var(--amber-primary); font-weight: 500;">
+                Select destination directory to restore sector checksum:
+              </p>
+              <div class="puzzle-buttons-group">
+                <button type="button" class="btn-puzzle-opt" id="btn-guess-docs" data-target="DOCS">
+                  DOCS\
+                </button>
+                <button type="button" class="btn-puzzle-opt" id="btn-guess-notes" data-target="NOTES">
+                  NOTES\
+                </button>
+                <button type="button" class="btn-puzzle-opt" id="btn-guess-archive" data-target="ARCHIVE">
+                  ARCHIVE\
+                </button>
+                <button type="button" class="btn-puzzle-showme" id="btn-puzzle-showme">
+                  Show me
+                </button>
+              </div>
+            </div>
+
+            <!-- Feedback Area (Reserved min-height to prevent layout shift) -->
+            <div class="puzzle-feedback" id="puzzle-feedback" role="region" aria-label="Puzzle feedback">
+              <!-- Dynamically populated or empty -->
+            </div>
+
+            <!-- Primary Action link on restore (shown when solved) -->
+            <div id="restored-action-wrap" hidden>
+              <a href="#" class="btn-primary-restored" id="btn-restored-primary">
+                Open Restored Folder &rarr;
+              </a>
+            </div>
+
+            <!-- Operator Eject Option -->
+            <div style="margin-top: 8px;">
+              <button type="button" id="btn-eject" class="btn-eject" aria-keyshortcuts="e" aria-expanded="false" aria-controls="disk-modal">
+                Eject Diskette [E]
+              </button>
+            </div>
+          </section>
         </div>
 
-        <div id="fragment-list" role="list">
-          <!-- Fragment 1 -->
-          <div class="fragment-row is-selected" role="listitem" tabindex="0" data-index="0" data-href="/docs/">
-            <span class="col-part">01/03</span>
-            <span class="col-target"><a class="path-link" href="/docs/">/docs/ (DOCS\ — Project Documentation)</a></span>
-            <span class="col-status status-ok" id="frag-1-status">[RECOVERED]</span>
-          </div>
+      </div>
 
-          <!-- Fragment 2 -->
-          <div class="fragment-row" role="listitem" tabindex="0" data-index="1" data-href="/notes/">
-            <span class="col-part">02/03</span>
-            <span class="col-target"><a class="path-link" href="/notes/">/notes/ (NOTES\ — Session Notes)</a></span>
-            <span class="col-status status-ok">[RECOVERED]</span>
-          </div>
-
-          <!-- Fragment 3 (Damaged / Unreadable until reconstructed) -->
-          <div class="fragment-row" role="listitem" tabindex="0" data-index="2" id="fragment-3-row" data-href="/archive/">
-            <span class="col-part">03/03</span>
-            <span class="col-target" id="frag-3-target">
-              <span id="frag-3-text">
-                <span class="sr-only">Corrupted data fragment</span>
-                <span class="fragment-garbled" aria-hidden="true">▒▒▒▒▒▒▒▒</span>
-              </span>
-            </span>
-            <span class="col-status status-damaged" id="frag-3-status">[DAMAGED]</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Screen reader polite live region for reconstruction feedback -->
+      <!-- Polite screen reader live region for feedback (Announce once, never per-character) -->
       <div id="status-live" class="sr-only" aria-live="polite" role="status"></div>
 
-      <!-- Action Controls -->
-      <section class="controls-panel" aria-label="Actions">
-        <button type="button" id="btn-reconstruct" class="btn-reconstruct" aria-keyshortcuts="r">
-          Reconstruct fragment 3 [R]
-        </button>
-
-        <button type="button" id="btn-eject" class="btn-eject" aria-keyshortcuts="e" aria-expanded="false" aria-controls="disk-modal">
-          Eject Diskette [E]
-        </button>
-
-        <a href="/" class="link-escape" id="link-home" aria-keyshortcuts="h">
-          Open working directory [H]
-        </a>
-      </section>
-
-      <!-- Keyboard Command Legend (Hidden below 480px) -->
-      <footer class="key-legend" aria-label="Keyboard shortcuts">
-        <span><kbd>&uarr;</kbd>/<kbd>&darr;</kbd> Select</span>
-        <span><kbd>Enter</kbd> Open file</span>
-        <span><kbd>R</kbd> Reconstruct</span>
-        <span><kbd>E</kbd> Eject</span>
+      <!-- Keyboard Command Legend -->
+      <footer class="key-legend" aria-label="Keyboard shortcuts" style="margin-top: 16px;">
         <span><kbd>H</kbd> Home</span>
-        <span><kbd>Esc</kbd> Reset</span>
+        <span><kbd>E</kbd> Eject</span>
+        <span><kbd>Esc</kbd> Reset puzzle</span>
       </footer>
     </div>
   </main>
@@ -129,7 +207,7 @@
               <strong class="note-heading">OPERATOR LOG // 29-NOV-1988:</strong><br>
               &ldquo;Sector 404 unreadable. Carrier signal dropped at 17:17 IST.<br>
               If lost in static, do not stay stranded in buffer.<br>
-              The working directory route is intact: <a href="/" class="disk-note-link">C:\DOCS [H]</a>&rdquo;
+              The working directory route is intact: <a href="/" class="disk-note-link">A:\ [H]</a>&rdquo;
             </p>
           </div>
         </div>

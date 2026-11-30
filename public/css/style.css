@@ -874,3 +874,382 @@ body {
     align-self: stretch;
   }
 }
+
+/* ==========================================================================
+   GAME LAYER PASS: Tier A (404 Puzzle & Layout) & Tier B (Torn Pages & Recovery)
+   ========================================================================== */
+
+/* Progress meter in status bar */
+.meter-desktop {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.05em;
+}
+
+.meter-mobile {
+  display: none;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.05em;
+}
+
+@media (max-width: 480px) {
+  .meter-desktop {
+    display: none;
+  }
+  .meter-mobile {
+    display: inline-block;
+  }
+  .status-title-text {
+    display: none;
+  }
+}
+
+/* 404 Layout: 360x640 single-column order vs Desktop two-column split */
+.layout-404-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 768px) {
+  .layout-404-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+}
+
+/* Plain file error notice (Tier A3) */
+.plain-error-line {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--amber-secondary);
+  margin-top: 8px;
+  word-break: break-all;
+  max-width: 62ch;
+}
+
+.plain-error-line strong {
+  color: var(--amber-primary);
+}
+
+/* Open working directory prominent link (visible on 360x640 without scroll) */
+.btn-workdir-prominent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 16px;
+  background-color: transparent;
+  color: var(--phosphor-green);
+  border: 1px solid var(--phosphor-green);
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-top: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-workdir-prominent:hover {
+  background-color: var(--phosphor-green);
+  color: var(--bg);
+}
+
+.btn-workdir-prominent:focus-visible {
+  outline: 2px solid var(--amber-primary);
+  outline-offset: 3px;
+}
+
+/* Story and Puzzle Panel */
+.puzzle-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--border-dim);
+  background-color: rgba(18, 9, 12, 0.4);
+  padding: 16px;
+}
+
+.puzzle-story-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--amber-primary);
+  letter-spacing: 0.04em;
+  border-bottom: 1px dashed var(--border-dim);
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+}
+
+.puzzle-frag {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--amber-secondary);
+}
+
+.puzzle-frag strong {
+  color: var(--amber-primary);
+}
+
+.puzzle-frag-corrupt {
+  color: var(--amber-primary);
+  background-color: rgba(255, 207, 123, 0.08);
+  padding: 8px;
+  border-left: 2px solid var(--amber-primary);
+  min-height: 54px; /* reserve height */
+}
+
+/* Puzzle buttons row */
+.puzzle-buttons-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.btn-puzzle-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 90px;
+  padding: 8px 14px;
+  background-color: rgba(0, 0, 0, 0.4);
+  color: var(--phosphor-green);
+  border: 1px solid var(--border-dim);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-puzzle-opt:hover {
+  background-color: rgba(157, 255, 122, 0.15);
+  border-color: var(--phosphor-green);
+}
+
+.btn-puzzle-opt:focus-visible {
+  outline: 2px solid var(--amber-primary);
+  outline-offset: 2px;
+}
+
+.btn-puzzle-showme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  background-color: transparent;
+  color: var(--amber-secondary);
+  border: 1px dashed var(--border-dim);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.btn-puzzle-showme:hover {
+  color: var(--amber-primary);
+  border-color: var(--amber-primary);
+}
+
+.btn-puzzle-showme:focus-visible {
+  outline: 2px solid var(--phosphor-green);
+  outline-offset: 2px;
+}
+
+/* Puzzle feedback box (reserved min-height to prevent layout shift) */
+.puzzle-feedback {
+  min-height: 48px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  border: 1px solid transparent;
+  margin-top: 4px;
+}
+
+.puzzle-feedback.is-error {
+  border-color: #ff5c61;
+  background-color: rgba(255, 92, 97, 0.08);
+  color: #ff9b9e;
+}
+
+.puzzle-feedback.is-success {
+  border-color: var(--phosphor-green);
+  background-color: rgba(157, 255, 122, 0.1);
+  color: var(--phosphor-green);
+}
+
+/* Primary restored folder action button */
+.btn-primary-restored {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  background-color: var(--phosphor-green);
+  color: var(--bg);
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  border: 2px solid var(--phosphor-green);
+  margin-top: 8px;
+  transition: opacity 0.15s ease;
+}
+
+.btn-primary-restored:hover {
+  opacity: 0.9;
+}
+
+.btn-primary-restored:focus-visible {
+  outline: 2px solid var(--amber-primary);
+  outline-offset: 3px;
+}
+
+/* Folder Links section on 404 page */
+.folder-links-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.folder-links-heading {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--amber-primary);
+  letter-spacing: 0.04em;
+}
+
+/* Tier B: Torn Pages styling */
+.torn-page-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px dashed var(--amber-secondary);
+  background-color: rgba(255, 207, 123, 0.05);
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.torn-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.torn-page-badge {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--amber-primary);
+  background-color: rgba(0, 0, 0, 0.4);
+  padding: 2px 8px;
+  border: 1px solid var(--border-dim);
+}
+
+.torn-page-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--amber-primary);
+  font-style: italic;
+  max-width: 62ch;
+}
+
+.btn-pickup-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  background-color: transparent;
+  color: var(--phosphor-green);
+  border: 1px solid var(--phosphor-green);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-pickup-page:hover:not([aria-disabled="true"]) {
+  background-color: var(--phosphor-green);
+  color: var(--bg);
+}
+
+.btn-pickup-page:focus-visible {
+  outline: 2px solid var(--amber-primary);
+  outline-offset: 3px;
+}
+
+.btn-pickup-page[aria-disabled="true"] {
+  border-color: var(--border-dim);
+  color: var(--border-dim);
+  cursor: default;
+}
+
+/* Tier B: Chapter 3 Restored Banner */
+.chapter-restored-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 2px solid var(--phosphor-green);
+  background-color: rgba(157, 255, 122, 0.07);
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.chapter-restored-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--phosphor-green);
+  letter-spacing: 0.05em;
+}
+
+.chapter-restored-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--amber-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 62ch;
+}
+
+/* Tier B: Reset disk button */
+.btn-reset-disk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  background-color: transparent;
+  color: var(--amber-secondary);
+  border: 1px dashed var(--border-dim);
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 12px;
+  align-self: flex-start;
+}
+
+.btn-reset-disk:hover {
+  color: #ff5c61;
+  border-color: #ff5c61;
+}
+
+.btn-reset-disk:focus-visible {
+  outline: 2px solid var(--phosphor-green);
+  outline-offset: 2px;
+}
+
+@media (max-width: 479px) {
+  .btn-workdir-prominent,
+  .btn-primary-restored,
+  .btn-reset-disk {
+    width: 100%;
+    align-self: stretch;
+  }
+}
